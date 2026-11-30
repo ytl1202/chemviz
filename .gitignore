@@ -1,0 +1,12 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 日志与临时输出
+*.log
+*.out
+.tools/selftest-output.txt
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
