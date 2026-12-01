@@ -8,6 +8,7 @@
   CV.configs = CV.configs || {};
   CV.configs.m6 = {
     id:'m6', renderer:'R5',
+    timeline:{ duration:10, loop:true, keyframes:[ { p:0, name:'闭合回路' }, { p:0.5, name:'电子转移中' }, { p:1, name:'离子迁移完成' } ] },
     chapter:'选择性必修1/第四章/第一节',
     title:'原电池',
     subtitle:'电子流向 · 离子迁移 · 电极反应式',

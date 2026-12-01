@@ -883,6 +883,49 @@
     U.toast('选中 ' + base.el + '：配位数 ' + neighbors.length + '，最近邻距离 ' + U.distText(minD / this.scale));
   };
 
+  /* ---------------- 锚点 / 推导联动 ---------------- */
+  R2.prototype.selectIndex = function(idx){
+    var all = this.sites();
+    var base = all.filter(function(s){ return s.index === idx; })[0];
+    if(!base) return false;
+    var minD = Infinity, tmpD = {};
+    all.forEach(function(s){
+      if(s.index === base.index) return;
+      var d = s.pos.distanceTo(base.pos);
+      tmpD[s.index] = d;
+      if(d < minD) minD = d;
+    });
+    var neighbors = all.filter(function(s){
+      return s.index !== base.index && tmpD[s.index] < minD * 1.03;
+    }).map(function(s){ return { index:s.index, el:s.el, d:tmpD[s.index] }; });
+    this.state.sel = { index:base.index, el:base.el, cn:neighbors.length, d:minD / this.scale, neighbors:neighbors };
+    this.apply();
+    return true;
+  };
+
+  R2.prototype.applyHash = function(key, idx){
+    var keys = this.cfg.variants.map(function(v){ return v.key; });
+    var i = keys.indexOf(key);
+    if(i >= 0) this.state.variant = i;
+    this.buildUI();
+    this.apply();
+    this.updateData();
+    if(idx !== undefined && idx !== null && idx !== '' && !isNaN(idx)) return this.selectIndex(parseInt(idx, 10));
+    return true;
+  };
+
+  R2.prototype.focusAt = function(focus){
+    var map = { body:'body', 'body-diagonal':'body', face:'face', edge:'edge', vertex:null, formula:null, result:null };
+    var d = map[focus];
+    if(d && this.variant().diagonals && this.variant().diagonals[d]){
+      this.state.diag = d;
+      this.apply();
+      U.toast(d === 'body' ? '已高亮体对角线方向' : '已高亮面对角线方向');
+      return;
+    }
+    U.toast('该步骤对应的视角已在图中标出');
+  };
+
   /* ---------------- 视图 ---------------- */
   R2.prototype.pickInfo = function(cx, cy){
     var ray = CV.Engine.ray(cx, cy), hits = [];

@@ -1,4 +1,18 @@
 (function(){
+
+  /* 圆角矩形（模块级工具，避免在回调里丢 this） */
+  function rr(g, x, y, w, h, r){
+    if(w < 0){ x += w; w = -w; }
+    if(h < 0){ y += h; h = -h; }
+    r = Math.min(r, Math.max(w, 0) / 2, Math.max(h, 0) / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
   var CV = window.CV = window.CV || {};
   var R6 = CV.renderers.R6;
 
@@ -57,9 +71,9 @@
       var tx = Math.min(w - tw - 12, Math.max(12, this.hoverX - tw / 2));
       var ty = Math.max(52, this.hoverY - 42);
       ctx.fillStyle = 'rgba(10,20,28,0.96)';
-      this.roundRect(ctx, tx, ty, tw, 30, 8); ctx.fill();
+      rr(ctx, tx, ty, tw, 30, 8); ctx.fill();
       ctx.strokeStyle = '#2f6f7a'; ctx.lineWidth = 1;
-      this.roundRect(ctx, tx, ty, tw, 30, 8); ctx.stroke();
+      rr(ctx, tx, ty, tw, 30, 8); ctx.stroke();
       ctx.fillStyle = '#dbeef7';
       ctx.fillText(tip, tx + 10, ty + 19);
     }

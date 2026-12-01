@@ -601,3 +601,155 @@ body.tp-hide-answers #pane-quiz .feedback{display:none!important}
 .stage.is-2d #gl{visibility:hidden}
 .stage.is-2d .corner-title{display:none}
 .stage.is-2d .viewbar{display:none}
+
+/* ================= 轮次五：数值角标 / 推导弹层 / 时间轴 / 课堂模式 / 讲义 ================= */
+.i-badge{
+  width:14px;height:14px;line-height:13px;border-radius:50%;
+  border:1px solid #3fd0c0;background:transparent;color:#3fd0c0;
+  font-size:9px;font-style:italic;font-weight:700;cursor:pointer;
+  margin-left:6px;padding:0;vertical-align:middle;flex:0 0 auto;
+}
+.i-badge:hover{background:rgba(63,208,192,.18)}
+.src-wait{
+  margin-left:4px;font-size:10px;color:#8aa0b2;border:1px dashed #3a5568;
+  border-radius:6px;padding:0 4px;line-height:15px;vertical-align:middle;
+}
+
+.deriv-panel{
+  position:fixed;right:16px;top:76px;width:320px;max-width:calc(100vw - 24px);
+  display:flex;flex-direction:column;gap:10px;z-index:60;pointer-events:none;
+}
+.deriv-card{
+  pointer-events:auto;background:rgba(13,21,29,.97);border:1px solid #2f4a5c;
+  border-radius:12px;padding:12px 12px 10px;box-shadow:0 10px 26px rgba(0,0,0,.45);
+}
+.deriv-card.pinned{border-color:#3fd0c0}
+.dc-head{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.dc-title{font-size:13px;color:#cfe6f2;font-weight:600}
+.dc-val{margin-left:auto;color:#7ff0df;font-weight:700;font-size:13px}
+.dc-pin,.dc-close{
+  background:none;border:1px solid #2f4a5c;color:#8aa0b2;border-radius:6px;
+  font-size:11px;line-height:1;padding:3px 6px;cursor:pointer;margin-left:4px;
+}
+.dc-src{font-size:11px;color:#7d93a6;margin-bottom:8px}
+.dc-why{
+  width:100%;background:rgba(63,208,192,.12);border:1px solid #2f6f7a;color:#7ff0df;
+  border-radius:8px;padding:6px;font-size:12px;cursor:pointer;margin-bottom:6px;
+}
+.dc-step{
+  display:flex;gap:8px;padding:7px 8px;margin-top:6px;border-radius:8px;
+  background:rgba(24,38,50,.7);font-size:12.5px;line-height:1.6;color:#dbe8f2;cursor:pointer;
+}
+.dc-step:hover{background:rgba(63,208,192,.12)}
+.dc-k{color:#3fd0c0;font-weight:700}
+
+.timeline-bar{
+  position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:8px;
+  padding:0 12px;background:rgba(9,15,20,.94);border-top:1px solid #22323e;z-index:70;
+  backdrop-filter:blur(6px);
+}
+.tl-btn,.tl-speed{
+  background:rgba(24,38,50,.9);border:1px solid #2f4a5c;color:#cfe6f2;border-radius:8px;
+  height:32px;min-width:34px;padding:0 9px;font-size:12.5px;cursor:pointer;
+}
+.tl-btn:hover,.tl-speed:hover{border-color:#3fd0c0;color:#7ff0df}
+.tl-speed.on{background:rgba(63,208,192,.2);border-color:#3fd0c0;color:#7ff0df}
+.tl-track{position:relative;flex:1;height:8px;border-radius:6px;background:#1b2a35;cursor:pointer}
+.tl-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#2aa9a0,#7ff0df);width:0}
+.tl-tick{position:absolute;top:-3px;width:2px;height:14px;background:#4d6b80;border-radius:1px}
+.tl-speeds{display:flex;gap:4px}
+.tl-bookmarks{
+  position:absolute;bottom:56px;right:10px;min-width:200px;max-width:280px;
+  background:rgba(13,21,29,.98);border:1px solid #2f4a5c;border-radius:10px;padding:8px;z-index:71;
+}
+.tlb-row{display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px;cursor:pointer;font-size:12.5px;color:#cfe6f2}
+.tlb-row:hover{background:rgba(63,208,192,.12)}
+.tlb-p{margin-left:auto;color:#7d93a6;font-size:11px}
+.tlb-del{background:none;border:none;color:#8aa0b2;cursor:pointer;font-size:14px}
+.tlb-empty{font-size:12px;color:#7d93a6;padding:4px}
+
+/* 课堂模式：隐藏侧栏与次要标注、字号 16px */
+body.classroom .nav,body.classroom .side,body.classroom .viewbar,body.classroom .chart-hint{display:none!important}
+body.classroom .stage-title{font-size:20px}
+body.classroom .kv,body.classroom .kcard-body{font-size:16px}
+body.classroom .badge-note{display:none}
+
+/* 低配模式 */
+body.lowspec .blur,body.lowspec .glow{display:none!important}
+
+/* 讲义打印 */
+body.printing>*{display:none!important}
+body.printing #handout{display:block!important}
+.handout{
+  display:none;background:#fff;color:#111;padding:18px 22px;font-family:"Microsoft YaHei",sans-serif;
+}
+.handout h1{font-size:20px;margin:0 0 4px}
+.handout .ho-sub{font-size:12px;color:#555;margin-bottom:12px}
+.handout .ho-img{width:100%;max-height:300px;object-fit:contain;border:1px solid #ccc;border-radius:6px;background:#0b1114}
+.handout .ho-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+.handout .ho-table th,.handout .ho-table td{border:1px solid #bbb;padding:5px 8px;text-align:left}
+.handout .ho-table th{background:#eef3f7}
+.handout h2{font-size:14px;margin:14px 0 6px}
+.handout .ho-quiz{font-size:12.5px}
+.handout .ho-foot{margin-top:14px;font-size:11px;color:#888;border-top:1px dashed #ccc;padding-top:6px}
+@media print{
+  body.printing>*{display:none!important}
+  body.printing #handout{display:block!important}
+  .handout{page-break-after:always}
+}
+@media (max-width:900px){
+  .deriv-panel{left:8px;right:8px;top:auto;bottom:60px;width:auto}
+  .timeline-bar{gap:6px;padding:0 8px}
+  .tl-speeds{display:none}
+}
+
+/* ================= 轮次五-B：符号层“写一写” ================= */
+.symbol-card .sym-q{font-size:13px;color:#cfe6f2;margin:6px 0 8px;line-height:1.6}
+.sym-input{
+  width:100%;min-height:56px;resize:vertical;background:#0d161d;color:#e7f2f9;
+  border:1px solid #2f4a5c;border-radius:8px;padding:8px 10px;
+  font:14px/1.6 "Cascadia Mono","Consolas","Microsoft YaHei",monospace;
+}
+.sym-input:focus{outline:none;border-color:#3fd0c0}
+.sym-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.sym-mode{font-size:11.5px;color:#8aa0b2;display:flex;align-items:center;gap:4px}
+.sym-hint{font-size:11px;color:#6f8598;margin-left:auto}
+.sym-result{margin-top:6px}
+.sym-ok{border-left:3px solid #48c78e;padding:6px 10px;background:rgba(72,199,142,.08);font-size:12.5px;color:#bff0d8;border-radius:0 8px 8px 0}
+.sym-bad{border-left:3px solid #f2637d;padding:6px 10px;background:rgba(242,99,125,.07);border-radius:0 8px 8px 0}
+.sym-code{font-size:13px;color:#ffd1da}
+.sym-msg{font-size:12.5px;color:#e7f2f9;margin-top:2px}
+.sym-num{font-size:11.5px;color:#9fb6cd;margin-top:4px;line-height:1.6}
+.sym-others{font-size:11.5px;color:#ffd166;margin-top:6px}
+.sym-answer{margin-top:8px;font-size:12.5px;color:#cfe6f2}
+.sym-answer code{color:#7ff0df;font-family:"Cascadia Mono",Consolas,monospace}
+.sym-dims{margin-top:6px;font-size:11.5px;color:#8aa0b2}
+.sym-dims .ok{color:#48c78e}
+.sym-dims .no{color:#f2637d}
+.sym-hist{margin-top:6px;font-size:11px;color:#6f8598}
+
+/* ================= 轮次五-C：实验操作层 ================= */
+.lab-card .lab-top{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+.lab-art{color:#8fd3ff;flex:0 0 auto}
+.lab-meta{flex:1;font-size:12px;color:#9fb6cd}
+.lab-purpose{margin-bottom:6px}
+.lab-step{display:flex;gap:8px;font-size:13px;color:#e7f2f9;line-height:1.6}
+.lab-no{color:#3fd0c0;font-weight:700}
+.lab-tip{font-size:11.5px;color:#8aa0b2;margin:4px 0 8px}
+.lab-nav{display:flex;align-items:center;gap:10px;margin:6px 0}
+.lab-count{font-size:11.5px;color:#7d93a6}
+.lab-swap{font-size:11.5px;color:#ffd166;min-height:0;line-height:1.6}
+.lab-err{margin-top:10px;font-size:12.5px;color:#cfe6f2}
+.lab-select{width:100%;margin:6px 0;background:#0d161d;color:#e7f2f9;border:1px solid #2f4a5c;border-radius:8px;padding:6px}
+.lab-dirs{display:flex;gap:8px;margin:6px 0}
+.lab-dir{flex:1;background:rgba(24,38,50,.9);border:1px solid #2f4a5c;color:#cfe6f2;border-radius:8px;padding:6px;font-size:12px;cursor:pointer}
+.lab-dir:hover{border-color:#3fd0c0}
+.lab-out{font-size:12.5px;line-height:1.7;margin-top:6px}
+.lab-chain{border-left:3px solid #3fd0c0;padding:6px 10px;background:rgba(63,208,192,.08);border-radius:0 8px 8px 0}
+.lab-wrong{color:#ffd166}
+.lab-whybtn{display:block;width:100%;text-align:left;margin-top:6px;background:rgba(24,38,50,.9);border:1px solid #2f4a5c;color:#cfe6f2;border-radius:8px;padding:6px 8px;font-size:12px;cursor:pointer}
+.lab-inst-card{margin-top:6px;padding:8px;border:1px solid #2f4a5c;border-radius:8px;font-size:11.5px;line-height:1.6;color:#9fb6cd}
+.lab-titration{margin-top:10px;font-size:12px;color:#cfe6f2}
+.lab-var{display:flex;align-items:center;gap:8px;margin:4px 0}
+.lab-var input{flex:1}
+.lab-verdict{margin-top:6px;font-size:12px;color:#7ff0df}

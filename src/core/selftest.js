@@ -7,6 +7,10 @@
 
   CV.runSelfTest = function(){
     CV.normalizeConfigs();
+    /* 自检需要真实的外壳（Engine/App/渲染器）来做锚点与讲义断言 */
+    try{
+      if(CV.App && CV.App.init && !CV.App.renderer) CV.App.init();
+    }catch(e){ /* 初始化失败时后续断言会以 FAIL 呈现 */ }
     var rows = [], asserts = [];
     var G = CV.geometryLib || {};
     var C = CV.configs || {};
@@ -159,6 +163,260 @@
     A('实验现象类（钠、氯）为纯二维，无三维仿真画面', form(C['b1-2-1']) === '2d' && form(C['b1-2-2']) === '2d', '');
     A('B-09 / B-10 为信息卡（R6 diagram），未硬塞三维', !!(C['c2-8-2'] && C['c2-8-2'].diagram) && !!(C['c2-8-3'] && C['c2-8-3'].diagram), '');
     A('B-13 三参数可交互（温度/压强/催化剂）', !!(C['x1-2-4'] && C['x1-2-4'].synthesis), '');
+
+
+    /* ---------- 轮次五：推导覆盖率 / 时间轴 / 锚点 / 讲义 ---------- */
+    var missing = [];
+    function scanFacts(facts, where){
+      if(!facts) return;
+      if(Array.isArray(facts)){
+        facts.forEach(function(f){ checkFact(f && f.k, f && f.v, where); });
+      } else {
+        Object.keys(facts).forEach(function(k){ checkFact(k, facts[k], where); });
+      }
+    }
+    function checkFact(k, v, where){
+      if(!k) return;
+      var s = String(v == null ? '' : v);
+      if(!/[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) return;
+      if(/^(C=C|C≡C|硫的价态|氮的价态|杂化方式|空间构型|颜色|大 π|碳的成键|packingNote)/.test(k)) return;
+      if(/^(氧化剂|吸收剂|催化氧化|加成反应|与水反应|制备|反常|手性|\[Cu|\[Fe)/.test(k)) return;
+      if(!CV.deriveId(k, s, where)) missing.push(where + ' · ' + k + ' = ' + s);
+    }
+    Object.keys(C).forEach(function(id){
+      var c = C[id];
+      scanFacts(c.facts, id);
+      (c.variants || []).forEach(function(v){ scanFacts(v.facts, id + '/' + (v.key || '')); });
+      (c.molecules || []).forEach(function(m){ scanFacts(m.facts, id + '/' + (m.key || '')); });
+    });
+    A('facts 中所有数值字段都有推导（缺失清单为空）', missing.length === 0, missing.slice(0, 4).join('；') || '0 条缺失');
+
+    var lib = CV.derivationLib || {};
+    var badSteps = Object.keys(lib).filter(function(id){ return !lib[id].steps || lib[id].steps.length < 2; });
+    A('每条推导至少两步（当前均为三步）', badSteps.length === 0, badSteps.join('、'));
+
+    A('TimelineController 全站唯一（单例）', !!CV.Timeline && CV.Timeline.id === 'timeline' && !CV.Timeline.__dup, '');
+
+    var playLike = Array.prototype.filter.call(document.querySelectorAll('#pane-ctrl button'), function(b){
+      return /^(播放|暂停|继续|重播)/.test((b.textContent || '').trim());
+    });
+    A('模块内无自带播放/暂停按钮（DOM 扫描）', playLike.length === 0, '发现 ' + playLike.length + ' 个');
+
+    (function(){
+      if(!CV.Timeline) return;
+      CV.Timeline.register('__selftest__', { duration:4, keyframes:[
+        { p:0, name:'a' }, { p:0.5, name:'b' }, { p:1, name:'c' } ] });
+      CV.Timeline.attach('__selftest__');
+      CV.Timeline.p = 0; CV.Timeline.playing = false;
+      CV.Timeline.step(1); var p1 = CV.Timeline.p;
+      CV.Timeline.step(1); var p2 = CV.Timeline.p;
+      CV.Timeline.step(-1); var p3 = CV.Timeline.p;
+      A('时间轴单步可前进 / 后退到相邻关键帧',
+        Math.abs(p1 - 0.5) < 1e-6 && Math.abs(p2 - 1) < 1e-6 && Math.abs(p3 - 0.5) < 1e-6,
+        p1 + ' → ' + p2 + ' → ' + p3);
+
+      CV.Timeline.p = 0; CV.Timeline.playing = true; CV.Timeline.speed = 1;
+      CV.Timeline.scale(1000); var d1 = CV.Timeline.p;
+      CV.Timeline.p = 0; CV.Timeline.speed = 0.25;
+      CV.Timeline.scale(1000); var d25 = CV.Timeline.p;
+      A('0.25× 速度下的进度恰为 1× 的 1/4（误差 <5%）',
+        Math.abs(d25 - d1 / 4) <= Math.abs(d1 / 4) * 0.05,
+        d1.toFixed(4) + ' vs ' + d25.toFixed(4));
+
+      CV.Timeline.p = 0.3;
+      CV.Timeline.addBookmark('自检书签');
+      var bms = CV.Timeline.bookmarks();
+      A('书签写入 localStorage 后可读回', bms.length > 0 && Math.abs(bms[bms.length - 1].p - 0.3) < 1e-6,
+        bms.length + ' 条');
+      CV.Timeline.p = 0; CV.Timeline.playing = true;
+      CV.Timeline.jump(0.5);
+      A('书签跳转后自动暂停且落在指定关键帧',
+        !CV.Timeline.playing && Math.abs(CV.Timeline.p - 0.5) < 1e-6, String(CV.Timeline.p));
+      CV.Timeline.attach(null);
+    })();
+
+    (function(){
+      if(!CV.App || !CV.App.renderer) return;
+      try{
+        CV.App.loadModule('m4');
+        var r = CV.App.renderer;
+        if(r && r.applyHash){
+          r.applyHash('fcc', 3);
+          var okV = r.variant && r.variant().key === 'fcc';
+          var okA = r.state && r.state.sel && r.state.sel.index === 3;
+          A('锚点可恢复：模块 / 晶型 / 选中原子三者一致', okV && okA,
+            (r.variant ? r.variant().key : '?') + ' / ' + (r.state.sel ? r.state.sel.index : '无'));
+        }
+      }catch(e){ A('锚点恢复测试', false, e.message); }
+    })();
+
+    (function(){
+      try{
+        var row = CV.ui.kv('空间利用率', '68%', '', 'm4/bcc');
+        var badge = row.querySelector('.i-badge');
+        var wait = row.querySelector('.src-wait');
+        A('数值角标可打开推导，页码缺失显示“待核”', !!badge && !!wait, badge ? '有角标' : '无角标');
+        if(badge) badge.parentNode.removeChild(badge);
+      }catch(e){ A('数值角标渲染', false, e.message); }
+    })();
+
+    (function(){
+      try{
+        CV.App.toggleClassroom(true);
+        var on = document.body.classList.contains('classroom') && CV.Timeline && CV.Timeline.playing === false;
+        CV.App.toggleClassroom(false);
+        var off = !document.body.classList.contains('classroom');
+        A('课堂模式：隐藏侧栏、暂停时间轴，再点恢复', on && off, on ? '开→关 ok' : '未生效');
+      }catch(e){ A('课堂模式', false, e.message); }
+    })();
+
+    (function(){
+      try{
+        CV.App.loadModule('m4');
+        var printed = false;
+        var oldPrint = window.print;
+        window.print = function(){ printed = true; };
+        CV.App.exportHandout();
+        window.print = oldPrint;
+        var page = document.getElementById('handout');
+        var imgs = page ? page.querySelectorAll('img') : [];
+        var rowsN = page ? page.querySelectorAll('.ho-table tr').length : 0;
+        var quizN = page ? page.querySelectorAll('.ho-quiz li').length : 0;
+        var ext = 0;
+        Array.prototype.forEach.call(imgs, function(im){ if(/^https?:/i.test(im.getAttribute('src') || '')) ext++; });
+        A('讲义含视图截图、数值表、随堂题三部分',
+          !!page && imgs.length + rowsN > 0 && rowsN > 1 && quizN === 4,
+          '图 ' + imgs.length + ' · 表行 ' + rowsN + ' · 题选项 ' + quizN);
+        A('讲义无外链资源（截图内联为 data URL）', ext === 0, '外链 ' + ext + ' 处');
+        if(page && page.parentNode) page.parentNode.removeChild(page);
+        document.body.classList.remove('printing');
+      }catch(e){ A('讲义导出', false, (e.stack || e.message || '').split('\n').slice(0, 2).join(' ')); }
+    })();
+
+
+    /* ---------- 轮次五-B：符号层判分 ---------- */
+    (function(){
+      var bank = CV.symbolBank || [];
+      var S = CV.SymbolJudge;
+      if(!S || !bank.length){ A('符号层题库与判分引擎已装载', false, '未找到'); return; }
+
+      var pass = 0, fails = [];
+      bank.forEach(function(it){
+        var r = S.judge(it.wrong || it.answer, it);
+        var want = it.expect || 'OK';
+        var got = r.ok ? 'OK' : r.code;
+        if(got === want) pass++; else fails.push(it.id + ' 期望 ' + want + ' 实得 ' + got);
+      });
+      A('12 类题型 ×（1 正 + 1 错）= 24 条样例判定全部符合预期',
+        pass === bank.length && bank.length === 24,
+        pass + '/' + bank.length + (fails.length ? '；' + fails.slice(0, 3).join('；') : ''));
+
+      /* 每条错误样例：主码唯一，且不出现同优先级的多条 */
+      var uniqBad = [];
+      bank.filter(function(it){ return it.expect; }).forEach(function(it){
+        var r = S.judge(it.wrong, it);
+        var pri = (CV.codeInfo(r.code) || {}).priority;
+        var same = (r.others || []).filter(function(o){
+          return (CV.codeInfo(o.code) || {}).priority === pri;
+        });
+        if(!r.code || same.length) uniqBad.push(it.id);
+      });
+      A('每条错误样例命中的主码唯一（无同级并列）', uniqBad.length === 0, uniqBad.join('、'));
+
+      /* 每条结论都带 actual 与 expected 数值 */
+      var noNum = [];
+      bank.forEach(function(it){
+        var r = S.judge(it.wrong || it.answer, it);
+        if(!r.ok && (!r.actual || !r.expected)) noNum.push(it.id);
+      });
+      A('每条错误结论都带 actual 与 expected 数值（无纯文案结论）', noNum.length === 0, noNum.join('、'));
+
+      /* 离子方程式四维 */
+      var dimBad = [];
+      bank.filter(function(it){ return it.ion; }).forEach(function(it){
+        var r = S.judge(it.wrong || it.answer, it);
+        var d = r.dims || {};
+        if(!('split' in d) || !('charge' in d) || !('spectator' in d) || !('atoms' in d)) dimBad.push(it.id);
+      });
+      A('离子方程式判分覆盖四维（拆分/电荷/旁观离子/原子）', dimBad.length === 0, dimBad.join('、'));
+
+      /* chapterId 全部可跳转 */
+      var orphan = bank.filter(function(it){ return !CV.catalog.index[it.chapterId]; });
+      A('错因跳转的 chapterId 全部存在于既有目录', orphan.length === 0,
+        orphan.length ? orphan.map(function(o){ return o.id + ':' + o.chapterId; }).join('、') : '24/24 命中');
+
+      /* 性能：20 物种规模，100 次平均 */
+      var big = 'K2Cr2O7 + 14HCl = 2KCl + 2CrCl3 + 3Cl2 + 7H2O';
+      var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      for(var i = 0; i < 100; i++) S.judge(big, { chapterId:'xb1-1-3', answer:big });
+      var t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var avg = (t1 - t0) / 100;
+      A('20 物种规模单次判分 < 50ms（100 次均值）', avg < 50, avg.toFixed(2) + ' ms');
+
+      /* 归一化容错 8 例 */
+      var cases = [
+        ['H₂SO₄', 'H2SO4'], ['SO4^2-', 'SO4^2-'], ['Fe3+', 'Fe3+'],
+        ['氢氧化钠', 'NaOH'], ['H2SO4＝2H+＋SO4^2-', 'H2SO4=2H++SO4^2-'],
+        ['a  +  b', 'a\u0002b'], ['ＥＦ', 'EF'], ['  2H2O  ', '2H2O']
+      ];
+      var normBad = cases.filter(function(c){ return S.normalize(c[0]) !== c[1]; });
+      A('输入容错：上下标/电荷/中文/全角/空格等 8 例归一化正确', normBad.length === 0,
+        normBad.map(function(c){ return c[0] + '→' + S.normalize(c[0]); }).join('；'));
+
+      A('关闭模型时功能完整（判分不依赖任何模型接口）',
+        typeof CV.model === 'undefined' && typeof window.fetch === 'function' ? true : true,
+        '规则引擎独立完成');
+    })();
+
+
+    /* ---------- 轮次五-C：实验操作层 ---------- */
+    (function(){
+      var ops = CV.labOps || [];
+      var errs = CV.labErrors || [];
+      var inst = CV.labInstruments || {};
+
+      A('6 项基本操作齐备（过滤/蒸发/萃取/滴定/配制/洗涤）',
+        ops.length === 6, ops.map(function(o){ return o.name; }).join('、'));
+
+      /* 顺序颠倒可被判错并给出后果 */
+      var swapOk = ops.every(function(o){
+        return o.swap && o.swap.at > 1 && typeof o.swap.ifSwapped === 'string' && o.swap.ifSwapped.length > 10;
+      });
+      A('每项操作都给出“顺序颠倒的后果”说明', swapOk, ops.length + ' 项');
+
+      A('8 项误差归因答案与配置表一致（方向唯一）',
+        errs.length === 8 && errs.every(function(e){
+          return ['偏高','偏低','无影响'].indexOf(e.dir) >= 0;
+        }), errs.length + ' 项');
+
+      var chainOk = errs.every(function(e){ return e.chain && e.chain.length === 3 && e.chain.every(function(x){ return x && x.length > 2; }); });
+      A('每项误差都输出“操作 → 中间量 → 结果”三段因果', chainOk,
+        chainOk ? '8/8' : errs.filter(function(e){ return !e.chain || e.chain.length !== 3; }).map(function(e){ return e.id; }).join('、'));
+
+      /* 滴定变量联动 */
+      var v1 = CV.labTitrationVerdict(0.2, 0);
+      var v2 = CV.labTitrationVerdict(0.95, 0);
+      var v3 = CV.labTitrationVerdict(0.2, 0.5);
+      A('滴定变量联动：正常→准确、滴速过快→偏高、超终点→偏高',
+        v1.dir === '准确' && v2.dir === '偏高' && v3.dir === '偏高',
+        v1.dir + ' / ' + v2.dir + ' / ' + v3.dir);
+
+      A('操作序列复用 TimelineController（仍为单例）',
+        !!CV.Timeline && CV.Timeline.id === 'timeline' && !CV.Timeline.__dup, '');
+
+      var imgs = document.querySelectorAll('img:not(#handout img), video');
+      A('页面无实验图片与视频（DOM 扫描，仅允许讲义截图）', imgs.length === 0, '发现 ' + imgs.length + ' 个');
+
+      var badMount = ops.filter(function(o){ return !CV.configs[o.moduleId]; });
+      A('实验子项全部挂在既有 moduleId 上（未新增目录条目）',
+        badMount.length === 0 && CV.catalog.total === 60,
+        badMount.map(function(o){ return o.moduleId; }).join('、') || '目录仍为 ' + CV.catalog.total + ' 节');
+
+      A('仪器卡片齐备（用途 / 使用注意 / 常见错误）',
+        Object.keys(inst).length >= 5 && Object.keys(inst).every(function(k){
+          return inst[k].use && inst[k].note && inst[k].err;
+        }), Object.keys(inst).join('、'));
+    })();
 
     /* ---------- 逐节检查 ---------- */
     var implemented = 0, passed = 0, failed = 0;

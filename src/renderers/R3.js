@@ -396,7 +396,7 @@
     if(this.trendCfg){
       var c0 = UI.card('数据点');
       this.trendCfg.series.forEach(function(s){
-        c0.appendChild(UI.kv({ k:s.name, v:'共 ' + s.data.length + ' 个原子' }));
+        c0.appendChild(UI.kv(s.name, '共 ' + s.data.length + ' 个数据点'));
       });
       if(this.cfg.points) this.cfg.points.forEach(function(p){ c0.appendChild(UI.note(p)); });
       data.appendChild(c0);

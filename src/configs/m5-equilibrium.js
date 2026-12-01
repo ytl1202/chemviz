@@ -9,6 +9,7 @@
   CV.configs = CV.configs || {};
   CV.configs.m5 = {
     id:'m5', renderer:'R4',
+    timeline:{ duration:12, loop:true, keyframes:[ { p:0, name:'开始记录' }, { p:0.55, name:'速率变化中' }, { p:1, name:'达到平衡' } ] },
     chapter:'选择性必修1/第二章/第二节',
     title:'化学平衡',
     subtitle:'正逆反应速率 · 浓度—时间 · 勒夏特列原理',

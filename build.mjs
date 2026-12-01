@@ -30,7 +30,16 @@ const orbit = toGlobal(read('src/vendor/OrbitControls.esm.js'), ['OrbitControls'
 const files = [
   'src/core/util.js',
   'src/configs/geometry-lib.js',
+  'src/configs/derivation-lib.js',
+  'src/configs/symbol-codes.js',
+  'src/configs/symbol-bank.js',
+  'src/configs/lab-data.js',
   'src/core/ui.js',
+  'src/core/derivation.js',
+  'src/core/timeline.js',
+  'src/core/symbol-judge.js',
+  'src/core/symbol-ui.js',
+  'src/core/lab-ui.js',
   'src/core/engine.js',
   'src/configs/catalog.js',
   'src/configs/m1-orbital.js',
@@ -159,7 +168,11 @@ ${css}
   <label class="tp-row"><input type="checkbox" id="tpAnswers"><span>隐藏随堂题答案与解析</span></label>
   <button class="tp-btn" id="tpPng">导出当前视角 PNG</button>
   <button class="tp-btn" id="tpCsv">导出模块清单 CSV</button>
-  <div class="tp-note">PNG 含三维画面、元素/角度标注与结论文字。</div>
+  <div class="tp-group-h">课堂工具</div>
+  <button class="tp-btn" id="btnClassroom">课堂模式</button>
+  <button class="tp-btn" id="btnLowSpec">低配模式</button>
+  <button class="tp-btn" id="btnHandout">导出讲义（打印）</button>
+  <div class="tp-note">PNG 含三维画面与标注；讲义 = 视图截图 + 数值表 + 随堂题，单页可打印。</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -180,6 +193,8 @@ ${app}
 </body>
 </html>`;
 
-writeFileSync(path.join(root, 'index.html'), html, 'utf8');
-const kb = (statSync(path.join(root, 'index.html')).size / 1024).toFixed(1);
-console.log('已生成 index.html，大小 ' + kb + ' KB');
+/* 允许输出到指定路径（沙箱可能不允许子进程直接写工作区，由外壳拷贝） */
+const outPath = process.argv[2] || path.join(root, 'index.html');
+writeFileSync(outPath, html, 'utf8');
+const kb = (statSync(outPath).size / 1024).toFixed(1);
+console.log('已生成 ' + outPath + '，大小 ' + kb + ' KB');

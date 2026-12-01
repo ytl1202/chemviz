@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "chemviz",
+  "codes": [
+    {
+      "code": "E01",
+      "name": "元素不守恒",
+      "priority": 1,
+      "severity": "fatal"
+    },
+    {
+      "code": "E02",
+      "name": "电荷不守恒",
+      "priority": 2,
+      "severity": "fatal"
+    },
+    {
+      "code": "E04",
+      "name": "拆分错误",
+      "priority": 3,
+      "severity": "major"
+    },
+    {
+      "code": "E05",
+      "name": "漏删旁观离子",
+      "priority": 4,
+      "severity": "major"
+    },
+    {
+      "code": "E03",
+      "name": "系数非最简",
+      "priority": 5,
+      "severity": "minor"
+    },
+    {
+      "code": "E12",
+      "name": "电子不守恒",
+      "priority": 6,
+      "severity": "major"
+    },
+    {
+      "code": "E06",
+      "name": "相态符号缺失或错",
+      "priority": 7,
+      "severity": "minor"
+    },
+    {
+      "code": "E07",
+      "name": "条件缺失",
+      "priority": 8,
+      "severity": "minor"
+    },
+    {
+      "code": "E08",
+      "name": "可逆号误用",
+      "priority": 9,
+      "severity": "minor"
+    },
+    {
+      "code": "E09",
+      "name": "物质错误",
+      "priority": 10,
+      "severity": "fatal"
+    },
+    {
+      "code": "E10",
+      "name": "电荷符号写错",
+      "priority": 11,
+      "severity": "major"
+    },
+    {
+      "code": "E11",
+      "name": "声称配平实则未配",
+      "priority": 12,
+      "severity": "major"
+    },
+    {
+      "code": "E13",
+      "name": "多解",
+      "priority": 13,
+      "severity": "minor"
+    }
+  ]
+}

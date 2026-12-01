@@ -4,6 +4,20 @@
    改变温度（van't Hoff 关系）、压强、催化剂后曲线自动重建平衡。
    ============================================================ */
 (function(){
+
+  /* 圆角矩形（模块级工具，避免在回调里丢 this） */
+  function rr(g, x, y, w, h, r){
+    if(w < 0){ x += w; w = -w; }
+    if(h < 0){ y += h; h = -h; }
+    r = Math.min(r, Math.max(w, 0) / 2, Math.max(h, 0) / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
   var CV = window.CV = window.CV || {};
   var U = CV.util, UI = CV.ui;
   var R = 8.314;
@@ -89,11 +103,30 @@
     }
   };
 
+  R4.prototype.roundRect = function(g, x, y, w, h, r){
+    if(w < 0){ x += w; w = -w; }
+    if(h < 0){ y += h; h = -h; }
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+
   R4.prototype.frame = function(dt){
     if(this.syn){ this.drawSynthesis(); return; }
     if(this.genKind){ this.drawGeneric(); return; }
     if(this.chartMode === 'profile'){ this.drawProfile(); return; }
-    if(this.chartMode === 'collision'){ this.stepCollision(dt); this.drawCollision(); return; }
+    if(this.chartMode === 'collision'){
+      this.stepCollision(dt);
+      this.drawCollision();
+      this._cAcc = (this._cAcc || 0) + dt;
+      if(this._cAcc > 0.5){ this._cAcc = 0; this.updateCollisionData(); }
+      return;
+    }
     var st = this.state;
     if(st.running){
       var sim = Math.min(dt, 0.05) * 8;
@@ -215,7 +248,7 @@
     ctx.fillStyle = 'rgba(13,21,29,0.86)';
     ctx.strokeStyle = '#23343f';
     ctx.lineWidth = 1;
-    this.roundRect(ctx, x, y, w, h, 10);
+    rr(ctx, x, y, w, h, 10);
     ctx.fill(); ctx.stroke();
 
     var padL = 46, padR = 14, padT = 34, padB = 34;
@@ -321,9 +354,9 @@
     c1.appendChild(UI.note('加压后各组分浓度同时增大，Q 随之改变，平衡向气体分子数减少的方向移动。'));
     ctrl.appendChild(c1);
 
+    /* 播放/暂停已上收到全站时间轴（TimelineController），模块不自带控件（D3'） */
     var c2 = UI.card('运行控制');
     c2.appendChild(UI.buttons([
-      { label:st.running ? '暂停' : '继续', onClick:function(){ self.state.running = !self.state.running; self.buildUI(); } },
       { label:'重置', cls:'ghost', onClick:function(){ self.reset(); self.buildUI(); } }
     ]));
     ctrl.appendChild(c2);
@@ -338,15 +371,15 @@
       if(this.genKind === 'curve'){
         (this.gen.series || []).forEach(function(s){
           var last = (s.data || [])[s.data.length - 1] || [0,0];
-          gc.appendChild(UI.kv({ k:s.name, v:'末值 ' + (last[1]).toFixed(2) }));
+          gc.appendChild(UI.kv(s.name, '末值 ' + (last[1]).toFixed(2)));
         });
       } else if(this.genKind === 'quadrant'){
         (this.gen.points || []).forEach(function(p){
-          gc.appendChild(UI.kv({ k:p.label, v:p.spontaneous ? 'ΔG < 0，自发' : 'ΔG > 0，非自发', cls:p.spontaneous ? 'hl' : 'warn' }));
+          gc.appendChild(UI.kv(p.label, p.spontaneous ? 'ΔG < 0，自发' : 'ΔG > 0，非自发', p.spontaneous ? 'hl' : 'warn'));
         });
       } else {
         (this.gen.items || []).forEach(function(it){
-          gc.appendChild(UI.kv({ k:it.label, v:it.value + (this.gen.unit || '') }));
+          gc.appendChild(UI.kv(it.label, it.value + (this.gen.unit || '')));
         }, this);
       }
       this.host.data.appendChild(gc);
@@ -599,9 +632,11 @@
      ============================================================ */
   R4.prototype.initCollision = function(){
     var c = this.cfg.collision || {};
+    var st0 = this.host.stage;
     this.col = {
       T:298, conc:1, catalyst:false,
-      parts:[], flashes:[], box:null,
+      parts:[], flashes:[],
+      box:{ w:(st0 && st0.clientWidth) || 1000, h:(st0 && st0.clientHeight) || 600 },
       collisions:0, effective:0, rateAcc:0, rateT:0, effPerSec:0, colPerSec:0
     };
     this.buildCollisionUI();
@@ -632,6 +667,7 @@
 
   R4.prototype.stepCollision = function(dt){
     var c = this.col, cfg = this.cfg.collision;
+    if(!c.box) c.box = { w:1000, h:600 };
     if(!c.parts.length) this.initParticles();
     var box = c.box;
     var speed = Math.sqrt(c.T / 298) * (c.catalyst ? 1.12 : 1) * 150;
@@ -696,7 +732,7 @@
     ctx.strokeStyle = '#2b4356';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    this.roundRect(ctx, padL, padT, bw, bh, 10);
+    rr(ctx, padL, padT, bw, bh, 10);
     ctx.fill(); ctx.stroke();
 
     /* 粒子（坐标已按上一次 box 归一化，这里按比例缩放） */
@@ -739,9 +775,9 @@
     var barW = Math.min(260, bw * 0.5);
     var bx = padL, by = padT + bh + 30;
     ctx.fillStyle = '#16232e';
-    this.roundRect(ctx, bx, by, barW, 10, 5); ctx.fill();
+    rr(ctx, bx, by, barW, 10, 5); ctx.fill();
     ctx.fillStyle = '#ffd166';
-    this.roundRect(ctx, bx, by, Math.max(3, barW * frac), 10, 5); ctx.fill();
+    rr(ctx, bx, by, Math.max(3, barW * frac), 10, 5); ctx.fill();
     ctx.fillStyle = '#93a4b5'; ctx.font = '11.5px "Microsoft YaHei",sans-serif';
     ctx.fillText('有效碰撞比例（动画已按比例放大，便于观察）', bx + barW + 10, by + 9);
   };
@@ -949,7 +985,7 @@
       ctx.textAlign = 'left';
       var bw = Math.abs(it.value) / maxV * iw;
       ctx.fillStyle = it.color || (it.value >= 0 ? '#3fd0c0' : '#f2637d');
-      this.roundRect(ctx, padL, y + rowH / 2 - 9, Math.max(3, bw), 18, 5);
+      rr(ctx, padL, y + rowH / 2 - 9, Math.max(3, bw), 18, 5);
       ctx.fill();
       ctx.fillStyle = '#dbe8f2'; ctx.font = '600 11.5px "Microsoft YaHei",sans-serif';
       ctx.fillText((it.value > 0 ? '+' : '') + it.value + (g.unit || '') + (it.note ? '  ' + it.note : ''), padL + bw + 8, y + rowH / 2 + 4);
@@ -1040,9 +1076,9 @@
       var padL = 54, padR = 18, padT = 30, padB = 34;
       var iw = p.w - padL - padR, ih = p.h - padT - padB;
       ctx.fillStyle = 'rgba(13,21,29,0.9)';
-      this.roundRect(ctx, p.x, p.y, p.w, p.h, 10); ctx.fill();
+      rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.fill();
       ctx.strokeStyle = '#24333f'; ctx.lineWidth = 1;
-      this.roundRect(ctx, p.x, p.y, p.w, p.h, 10); ctx.stroke();
+      rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.stroke();
 
       ctx.fillStyle = '#c6d6e3'; ctx.font = '600 12.5px "Microsoft YaHei",sans-serif';
       ctx.fillText(p.title, p.x + 12, p.y + 18);

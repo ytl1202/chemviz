@@ -7,6 +7,7 @@
   CV.configs = CV.configs || {};
   CV.configs.p6 = {
     id:'p6', renderer:'R4', mode:'collision',
+    timeline:{ duration:8, loop:true, keyframes:[ { p:0, name:'分子接近' }, { p:0.5, name:'有效碰撞' }, { p:1, name:'生成产物' } ] },
     chapter:'选择性必修1/第二章/第一节',
     title:'化学反应速率',
     subtitle:'碰撞理论 · 活化分子 · 三种变量',

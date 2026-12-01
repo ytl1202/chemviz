@@ -23,7 +23,7 @@ function makeWindow(extra){
       window.HTMLCanvasElement.prototype.getContext = function(type){
         if(type !== '2d') return null;
         if(this._ctx) return this._ctx;
-        const noop = () => {};
+        const noop = () => { window.__drawCalls = (window.__drawCalls || 0) + 1; };
         this._ctx = { canvas:this, fillStyle:'', strokeStyle:'', lineWidth:1, font:'', globalAlpha:1,
           textAlign:'left', textBaseline:'alphabetic',
           save:noop, restore:noop, setTransform:noop, clearRect:noop, fillRect:noop, strokeRect:noop,
@@ -33,6 +33,7 @@ function makeWindow(extra){
           measureText:()=>({width:10}), quadraticCurveTo:noop, bezierCurveTo:noop, setLineDash:noop };
         return this._ctx;
       };
+      window.HTMLElement.prototype.getBoundingClientRect = function(){ return { width:1000, height:640, left:0, top:0, right:1000, bottom:640 }; };
       window.HTMLCanvasElement.prototype.toBlob = function(cb){ cb(new window.Blob(['x'], { type:'image/png' })); };
       window.URL.createObjectURL = function(blob){ downloads.push(blob); return 'blob:mock-' + downloads.length; };
       window.URL.revokeObjectURL = function(){};
@@ -225,6 +226,76 @@ const run = async () => {
   }
   const after = sceneCount();
   check('连续切换 20 次后场景对象数不增长', after <= base + 4, 'base=' + base + ' after=' + after);
+
+  /* 9.45 底部时间轴：必须有暂停键，无动画模块不得出现 */
+  {
+    w.CV.App.loadModule('p6');
+    await sleep(350);
+    const bar = doc.getElementById('timelineBar');
+    const btns = bar ? Array.from(bar.querySelectorAll('button')).map(b => b.textContent.trim()) : [];
+    check('底部时间轴出现且有暂停键', !!bar && btns.indexOf('暂停') >= 0, btns.join('/'));
+    check('时间轴含单步与变速控件',
+      btns.indexOf('◀') >= 0 && btns.indexOf('▶') >= 0 && btns.indexOf('0.25×') >= 0 && btns.indexOf('2×') >= 0,
+      btns.join('/'));
+    const beforeP = w.CV.Timeline.p;
+    click(btns.indexOf('暂停') >= 0 ? Array.from(bar.querySelectorAll('button'))[0] : bar);
+    await sleep(120);
+    check('点暂停后时间轴停止推进', w.CV.Timeline.playing === false, '');
+    w.CV.App.loadModule('m4');
+    await sleep(200);
+    check('无动画模块不显示时间轴', !doc.getElementById('timelineBar'), '');
+  }
+
+  /* 9.5 碰撞模拟：粒子在动、读数在刷新、可暂停可恢复 */
+  {
+    w.CV.App.loadModule('p6');
+    await sleep(400);
+    const r = w.CV.App.renderer;
+    check('碰撞模块装载为碰撞模式', r && r.chartMode === 'collision', r && r.chartMode);
+    const p0 = (r.col.parts || []).map(p => [p.x, p.y]);
+    await sleep(500);
+    const moving = (r.col.parts || []).some((p, i) => p0[i] && (Math.abs(p.x - p0[i][0]) > 0.3 || Math.abs(p.y - p0[i][1]) > 0.3));
+    check('粒子持续运动（模拟在跑）', moving, (r.col.parts || []).length + ' 个粒子');
+    w.CV.Timeline.pause();
+    const frozen = (r.col.parts || []).map(p => [p.x, p.y]);
+    await sleep(350);
+    const still = (r.col.parts || []).every((p, i) => Math.abs(p.x - frozen[i][0]) < 1e-6 && Math.abs(p.y - frozen[i][1]) < 1e-6);
+    check('点暂停后反应冻结', still, '');
+    w.CV.Timeline.play();
+    await sleep(350);
+    const resumed = (r.col.parts || []).some((p, i) => Math.abs(p.x - frozen[i][0]) > 0.2);
+    check('恢复播放后继续运动', resumed, '');
+    check('连续模拟的时间轴会循环（不会自己停）', !!(w.CV.Timeline.cur && w.CV.Timeline.cur.loop), '');
+    w.CV.App.loadModule('m4');
+    await sleep(120);
+  }
+
+  /* 9.55 二维模块：图表必须真的画出来，面板不得出现 [object Object] */
+  {
+    const ids2d = ['x1-1-2','x1-3-3','x1-2-3','b1-4-2','x2-1-2','c2-5-1','b1-1-1','x1-2-4'];
+    let drawn = 0, leaks = 0;
+    for(const id of ids2d){
+      w.CV.App.loadModule(id);
+      await sleep(60);
+      const r = w.CV.App.renderer;
+      const txt = doc.getElementById('pane-data').textContent + doc.getElementById('pane-ctrl').textContent;
+      if(/\[object Object\]|undefined|NaN/.test(txt)) leaks++;
+      const before = w.__drawCalls || 0;
+      try{
+        if(r.genKind === 'bars') r.drawBars(doc.createElement('canvas').getContext('2d'), 1000, 640, r.gen);
+        else if(r.genKind === 'curve') r.drawCurve(doc.createElement('canvas').getContext('2d'), 1000, 640, r.gen);
+        else if(r.genKind === 'quadrant') r.drawQuadrant(doc.createElement('canvas').getContext('2d'), 1000, 640, r.gen);
+        else if(r.trendCfg) r.drawTrend(doc.createElement('canvas').getContext('2d'), 1000, 640);
+        else if(r.diagram) r.drawDiagram(doc.createElement('canvas').getContext('2d'), 1000, 640, r.diagram);
+        else if(r.syn) r.drawSynthesis();
+      }catch(e){ /* 计为未绘制 */ }
+      if((w.__drawCalls || 0) > before) drawn++;
+    }
+    check('8 个二维模块均能绘制出内容', drawn === ids2d.length, drawn + '/' + ids2d.length);
+    check('二维模块面板无 [object Object]/undefined/NaN', leaks === 0, '泄漏 ' + leaks + ' 个');
+    w.CV.App.loadModule('m4');
+    await sleep(150);
+  }
 
   /* 9.6 二维趋势模块（R3 trend）装载后必须是二维舞台，不能空白 */
   w.CV.App.loadModule('b1-4-2');   /* 必修一 元素周期律（R3 趋势图） */

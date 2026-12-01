@@ -28,10 +28,31 @@
       return d;
     },
 
-    kv: function(k, v, cls){
+    kv: function(k, v, cls, ctx){
       var row = el('div', 'kv');
       row.appendChild(el('span', 'k', k));
-      row.appendChild(el('span', 'v ' + (cls || ''), v));
+      var val = el('span', 'v ' + (cls || ''), v);
+      row.appendChild(val);
+
+      /* 数值角标：小圆点 i，hover 看出处，点击打开推导弹层（C1'/B4'） */
+      var drv = CV.derivationOf ? CV.derivationOf(k, v, ctx) : null;
+      if(drv){
+        var bd = el('button', 'i-badge', 'i');
+        bd.type = 'button';
+        var src = drv.data.source;
+        bd.title = src ? ('出处：' + src.book + (src.page ? ' 第 ' + src.page + ' 页' : '（页码待核）')) : '出处待核';
+        bd.addEventListener('click', function(e){
+          e.stopPropagation();
+          if(CV.DerivPanel) CV.DerivPanel.open(drv.id, k, v);
+        });
+        row.appendChild(bd);
+        if(!src || !src.page){
+          var wait = el('span', 'src-wait', '待核');
+          wait.title = '教材页码尚未核实，不编造';
+          row.appendChild(wait);
+        }
+        row._derive = drv.id;
+      }
       return row;
     },
 

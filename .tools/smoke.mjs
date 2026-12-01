@@ -4,9 +4,9 @@ import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('D:/DeepSeek/chemviz/.tools/node_modules/.pnpm/jsdom@31.0.1/node_modules/jsdom');
 
-const LOG = 'D:/DeepSeek/chemviz/.tools/smoke-progress.log';
-writeFileSync(LOG, '');
-const log = (m) => appendFileSync(LOG, m + '\n');
+const LOG = 'D:/DeepSeek/chemviz/.tools/smoke-run.log';
+try{ writeFileSync(LOG, ''); }catch(e){ try{ process.stdout.write('log write denied: ' + e.message + '\n'); }catch(e2){} }
+const log = (m) => { try{ appendFileSync(LOG, m + '\n'); }catch(e){} try{ process.stdout.write(m + '\n'); }catch(e2){} };
 
 const html = readFileSync('D:/DeepSeek/chemviz/index.html', 'utf8');
 const errors = [];
@@ -53,10 +53,11 @@ const finish = () => {
   log('RESULT ' + (results.length - failed.length) + '/' + results.length + ' 通过；脚本错误 ' + fatal.length + ' 条；console.error ' + consoleErrors.length + ' 条');
   if(consoleErrors.length) log('console.error: ' + consoleErrors.slice(0,3).join(' | '));
   if(errors.length) log('错误: ' + errors.slice(0,3).join(' | ').slice(0, 600));
-  writeFileSync('D:/DeepSeek/chemviz/.tools/smoke-report.json', JSON.stringify({ results, errors, consoleErrors }, null, 1));
-  process.exit(failed.length === 0 && fatal.length === 0 && consoleErrors.length === 0 ? 0 : 1);
+  const ok = failed.length === 0 && fatal.length === 0 && consoleErrors.length === 0;
+  console.log('RESULT ' + (results.length - failed.length) + '/' + results.length + ' 通过；错误 ' + fatal.length);
+  process.exit(ok ? 0 : 1);
 };
-setTimeout(finish, 55000);
+
 
 const main = async () => {
   await sleep(700);

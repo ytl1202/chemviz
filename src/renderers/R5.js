@@ -4,6 +4,20 @@
    电极反应式随电子流经的位置同步高亮。
    ============================================================ */
 (function(){
+
+  /* 圆角矩形（模块级工具，避免在回调里丢 this） */
+  function rr(g, x, y, w, h, r){
+    if(w < 0){ x += w; w = -w; }
+    if(h < 0){ y += h; h = -h; }
+    r = Math.min(r, Math.max(w, 0) / 2, Math.max(h, 0) / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
   var CV = window.CV = window.CV || {};
   var U = CV.util, UI = CV.ui;
 
@@ -377,7 +391,6 @@
 
     var c1 = UI.card('演示控制');
     c1.appendChild(UI.buttons([
-      { label:st.playing ? '暂停电子流' : '继续电子流', onClick:function(){ self.state.playing = !self.state.playing; self.buildUI(); } },
       { label:'复位视角', cls:'ghost', onClick:function(){ CV.Engine.setView('iso'); } }
     ]));
     c1.appendChild(UI.note(this.cell().mode === 'electrolysis'
@@ -480,9 +493,9 @@
     (c.paths || []).forEach(function(p, i){
       var x = pad + i * (cardW + 16), y = top;
       ctx.fillStyle = 'rgba(15,24,32,0.92)';
-      this.roundRect(ctx, x, y, cardW, cardH, 10); ctx.fill();
+      rr(ctx, x, y, cardW, cardH, 10); ctx.fill();
       ctx.strokeStyle = p.color; ctx.lineWidth = 1.4;
-      this.roundRect(ctx, x, y, cardW, cardH, 10); ctx.stroke();
+      rr(ctx, x, y, cardW, cardH, 10); ctx.stroke();
       ctx.fillStyle = p.color; ctx.font = '600 12.5px "Microsoft YaHei",sans-serif';
       ctx.fillText(p.name, x + 14, y + 24);
       ctx.fillStyle = '#8aa0b2'; ctx.font = '11.5px "Microsoft YaHei",sans-serif';
@@ -509,9 +522,9 @@
     (c.protection || []).forEach(function(m, i){
       var x = pad + i * (cardW + 16), y = py + 10;
       ctx.fillStyle = 'rgba(15,24,32,0.92)';
-      this.roundRect(ctx, x, y, cardW, 62, 10); ctx.fill();
+      rr(ctx, x, y, cardW, 62, 10); ctx.fill();
       ctx.strokeStyle = '#2f4a5c'; ctx.lineWidth = 1;
-      this.roundRect(ctx, x, y, cardW, 62, 10); ctx.stroke();
+      rr(ctx, x, y, cardW, 62, 10); ctx.stroke();
       ctx.fillStyle = '#3fd0c0'; ctx.font = '600 12px "Microsoft YaHei",sans-serif';
       ctx.fillText(m.name, x + 14, y + 24);
       ctx.fillStyle = '#93a4b5'; ctx.font = '11px "Microsoft YaHei",sans-serif';
@@ -573,7 +586,6 @@
 
     var c2 = UI.card('演示');
     c2.appendChild(UI.buttons([
-      { label:'播放电子流', onClick:function(){ self.corrPlaying = !self.corrPlaying; } },
       { label:'复位视角', cls:'ghost', onClick:function(){ CV.Engine.setView('iso'); } }
     ]));
     ctrl.appendChild(c2);
@@ -632,7 +644,7 @@
     for(var j = 0; j < 8; j++){
       var g = new THREE.Mesh(
         new THREE.SphereGeometry(acidic ? 0.06 : 0.09, 10, 8),
-        new THREE.MeshStandardMaterial({ color: acidic ? 0xf2637d : 0xef4b4b, transpt:false, roughness:0.4 })
+        new THREE.MeshStandardMaterial({ color: acidic ? 0xf2637d : 0xef4b4b, transparent:false, roughness:0.4 })
       );
       g.userData.seed = j / 8;
       g.userData.side = j % 2 ? -1 : 1;

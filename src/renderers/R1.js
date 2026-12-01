@@ -1201,6 +1201,22 @@
     CV.Engine.fit(radius, new THREE.Vector3(0, 0.2, 0));
   };
 
+  R1.prototype.applyHash = function(key){
+    if(!this.cfg.molecules) return false;
+    var keys = this.cfg.molecules.map(function(m){ return m.key; });
+    var i = keys.indexOf(key);
+    if(i < 0) return false;
+    this.state.molecule = i;
+    this.buildUI();
+    this.build();
+    this.updateData();
+    return true;
+  };
+
+  R1.prototype.focusAt = function(focus){
+    U.toast('该步骤对应的视角已在图中标出');
+  };
+
   R1.prototype.setView = function(name){ CV.Engine.setView(name); };
 
   R1.prototype.resize = function(){};

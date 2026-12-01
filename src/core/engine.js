@@ -217,8 +217,10 @@
         this._tweening = false;
       }
 
+      /* 动画统一走 TimelineController：暂停时 dt=0，变速时按倍率缩放（A5'/A6'） */
+      var gated = (CV.Timeline && CV.Timeline.cur) ? CV.Timeline.scale(dt) : dt;
       for(var i=0;i<this._loopFns.length;i++){
-        try{ this._loopFns[i](dt, now); }catch(err){ this._loopFns.splice(i--, 1); }
+        try{ this._loopFns[i](gated, now); }catch(err){ this._loopFns.splice(i--, 1); }
       }
       this.controls.update();
 

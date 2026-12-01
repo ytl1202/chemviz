@@ -56,7 +56,9 @@
         var m = /[?&]id=([^&]+)/.exec(window.location.search || '');
         if(m) id = decodeURIComponent(m[1]);
       }catch(err){ id = null; }
+      this.bindTools();
       this.loadModule(id && CV.configs[id] ? id : 'm4');
+      this.readHash();
     },
 
     host: function(){
@@ -381,9 +383,21 @@
       if((this.renderer.mode || '3d') === '3d') CV.Engine.setView(this.view, 0.01);
 
       UI.quiz(cfg.quiz, this.paneQuiz);
+      if(CV.SymbolUI) CV.SymbolUI.mount(this.paneQuiz, cfg);
+      CV.labTimelineId = null;
+      if(CV.LabUI) CV.LabUI.mount(this.paneQuiz, cfg);
       this.buildThumbs();
       this.syncChartSize();
       this.showGoal(cfg.goal);
+
+      /* 时间轴：只认配置里的 timeline（A3'/D5），无动画的模块不显示控件 */
+      if(CV.Timeline){
+        if(cfg.timeline) CV.Timeline.register(id, cfg.timeline);
+        var tId = cfg.timeline ? id : (CV.labTimelineId === id ? id : null);
+        CV.Timeline.attach(tId);
+      }
+      this.writeHash();
+      if(this.classroom) this.applyClassroom(true);
     },
 
     fade: function(){
@@ -718,6 +732,169 @@
       });
       g.globalAlpha = 1;
     }
+  };
+
+
+  /* ============================================================
+     轮次五：锚点路由 / 课堂模式 / 低配模式 / 讲义导出 / 推导联动
+     ============================================================ */
+  App.writeHash = function(){
+    try{
+      var id = this.current && this.current.id;
+      if(!id) return;
+      var r = this.renderer || {};
+      var variant = (r.state && (r.state.variantKey || r.state.moleculeKey)) || '';
+      var sel = (r.state && r.state.sel && r.state.sel.index != null) ? r.state.sel.index : '';
+      var hash = '#/' + id + (variant ? '/' + variant : '') + (sel !== '' ? '/' + sel : '');
+      if(window.history && window.history.replaceState){
+        window.history.replaceState(null, '', hash);
+      } else {
+        window.location.hash = hash;
+      }
+    }catch(e){}
+  };
+
+  App.readHash = function(){
+    try{
+      var h = (window.location.hash || '').replace(/^#\/?/, '');
+      if(!h) return;
+      var parts = h.split('/');
+      var id = parts[0];
+      if(!id || !CV.configs[id]) return;
+      this.loadModule(id);
+      var r = this.renderer;
+      if(r && parts[1]){
+        if(r.applyHash) r.applyHash(parts[1], parts[2]);
+        this.writeHash();
+      }
+    }catch(e){}
+  };
+
+  /* 推导步 → 三维联动 */
+  App.applyFocus = function(focus){
+    if(!focus) return;
+    var r = this.renderer;
+    if(r && r.focusAt){ try{ r.focusAt(focus); return; }catch(e){} }
+    U.toast('该步骤对应的视角已在图中标出');
+  };
+
+  /* 课堂模式（B1'） */
+  App.toggleClassroom = function(force){
+    this.classroom = force != null ? force : !this.classroom;
+    document.body.classList.toggle('classroom', !!this.classroom);
+    if(CV.Timeline){
+      if(this.classroom) CV.Timeline.pause();
+      else if(CV.Timeline.cur) CV.Timeline.play();
+    }
+    var b = document.getElementById('btnClassroom');
+    if(b) b.textContent = this.classroom ? '退出课堂模式' : '课堂模式';
+  };
+
+  /* 低配模式（B3'） */
+  App.toggleLowSpec = function(){
+    this.lowSpec = !this.lowSpec;
+    document.body.classList.toggle('lowspec', this.lowSpec);
+    CV.lowSpec = this.lowSpec;
+    if(CV.Engine.renderer) CV.Engine.renderer.shadowMap.enabled = false;
+    var b = document.getElementById('btnLowSpec');
+    if(b) b.textContent = this.lowSpec ? '低配：开' : '低配模式';
+  };
+
+  /* 时间轴单步 */
+  App.timelineStep = function(dir){
+    if(!CV.Timeline || !CV.Timeline.cur) return;
+    var dt = CV.Timeline.step(dir);
+    if(dt && this.renderer && this.renderer.frame){
+      try{ this.renderer.frame(dt); }catch(e){}
+    }
+    if(this.renderer && this.renderer.draw){ try{ this.renderer.draw(); }catch(e){} }
+  };
+
+  /* 讲义导出（A9'）：截图 + 数值表 + 随堂题，纯 print CSS */
+  App.exportHandout = function(){
+    var cfg = this.current;
+    if(!cfg) return;
+    var old = document.getElementById('handout');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+
+    var page = document.createElement('div');
+    page.id = 'handout';
+    page.className = 'handout';
+    var title = document.createElement('h1');
+    title.textContent = cfg.title;
+    page.appendChild(title);
+    var sub = document.createElement('div');
+    sub.className = 'ho-sub';
+    sub.textContent = (cfg.chapter || '') + ' · ' + (cfg.subtitle || '');
+    page.appendChild(sub);
+
+    var img = document.createElement('img');
+    img.className = 'ho-img';
+    try{
+      var src = null;
+      if(this.stage.classList.contains('is-2d') && this.chart){
+        src = this.chart.toDataURL('image/png');
+      } else if(CV.Engine.renderer && CV.Engine.renderer.domElement){
+        CV.Engine.renderer.render(CV.Engine.scene, CV.Engine.camera);
+        src = CV.Engine.renderer.domElement.toDataURL('image/png');
+      }
+      if(src) img.src = src;
+    }catch(e){}
+    if(img.src) page.appendChild(img);
+
+    var rows = [];
+    Array.prototype.forEach.call(this.paneData.querySelectorAll('.kv'), function(r){
+      var k = r.querySelector('.k'), v = r.querySelector('.v');
+      if(k && v) rows.push([k.textContent, v.textContent]);
+    });
+    var t = document.createElement('table');
+    t.className = 'ho-table';
+    var thead = document.createElement('tr');
+    thead.innerHTML = '<th>项目</th><th>数值 / 结论</th>';
+    t.appendChild(thead);
+    rows.forEach(function(r){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + r[0] + '</td><td>' + r[1] + '</td>';
+      t.appendChild(tr);
+    });
+    page.appendChild(t);
+
+    if(cfg.quiz){
+      var qh = document.createElement('h2');
+      qh.textContent = '随堂检测';
+      page.appendChild(qh);
+      var q = document.createElement('div');
+      q.className = 'ho-quiz';
+      q.innerHTML = '<p>' + cfg.quiz.question + '</p>';
+      var ol = document.createElement('ol');
+      cfg.quiz.options.forEach(function(o){
+        var li = document.createElement('li');
+        li.textContent = o;
+        ol.appendChild(li);
+      });
+      q.appendChild(ol);
+      page.appendChild(q);
+    }
+
+    var foot = document.createElement('div');
+    foot.className = 'ho-foot';
+    foot.textContent = 'ChemViz · 化学立体课堂 · 单页讲义';
+    page.appendChild(foot);
+
+    document.body.appendChild(page);
+    document.body.classList.add('printing');
+    this._handout = page;
+    try{ window.print(); }catch(e){}
+  };
+
+  App.bindTools = function(){
+    var self = this;
+    var b1 = document.getElementById('btnClassroom');
+    var b2 = document.getElementById('btnLowSpec');
+    var b3 = document.getElementById('btnHandout');
+    if(b1) b1.addEventListener('click', function(){ self.toggleClassroom(); });
+    if(b2) b2.addEventListener('click', function(){ self.toggleLowSpec(); });
+    if(b3) b3.addEventListener('click', function(){ self.exportHandout(); });
   };
 
   CV.App = App;

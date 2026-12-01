@@ -8,6 +8,7 @@
   CV.configs = CV.configs || {};
   CV.configs.p7 = {
     id:'p7', renderer:'R5',
+    timeline:{ duration:10, loop:true, keyframes:[ { p:0, name:'接通电源' }, { p:0.5, name:'两极反应' }, { p:1, name:'电解进行中' } ] },
     chapter:'选择性必修1/第四章/第二节',
     title:'电解池',
     subtitle:'惰性电极 / 活性电极 · 电极产物',
