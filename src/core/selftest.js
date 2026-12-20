@@ -418,6 +418,118 @@
         }), Object.keys(inst).join('、'));
     })();
 
+
+    /* ---------- 轮次六：R8 方程式可视化 · 长链反应库 ---------- */
+    (function(){
+      var lib = CV.polyReactions || [];
+      try{
+        var cats = lib.map(function(r){ return r.category; });
+        var uniq = cats.filter(function(c, i){ return cats.indexOf(c) === i; });
+        A('反应库 ≥6 条，覆盖全部 5 类（加聚-均聚/加聚-共聚/缩聚/开环聚合/逐步加成）',
+          lib.length >= 6 && uniq.length === 5, lib.length + ' 条 / ' + uniq.join('、'));
+
+        var add = lib.filter(function(r){ return r.category.indexOf('加聚') === 0; });
+        A('加聚两条均无小分子副产物', add.length === 2 && add.every(function(r){ return r.byproduct === '无'; }),
+          add.map(function(r){ return r.byproduct; }).join('/'));
+
+        var cond = lib.filter(function(r){ return r.category === '缩聚'; });
+        var condOk = cond.length === 2 && cond.every(function(r){
+          var h2o = r.equation.rhs.filter(function(t){ return t.formula === 'H₂O'; })[0];
+          return h2o && h2o.coef === '(2n-1)';
+        });
+        A('缩聚两条均含 (2n-1) H₂O', condOk, cond.length + ' 条');
+
+        var ext = lib.filter(function(r){ return r.extension; });
+        A('开环聚合与逐步加成均无小分子，且带“拓展”标记',
+          ext.length === 2 && ext.every(function(r){ return r.byproduct === '无'; }) &&
+          ext.every(function(r){ return /开环聚合|逐步加成/.test(r.category); }),
+          ext.map(function(r){ return r.category; }).join('、'));
+        A('开环聚合与逐步加成不计入教材必学清单（教材正文 4 条 / 拓展 2 条）',
+          lib.filter(function(r){ return !r.extension; }).length === 4 && ext.length === 2,
+          lib.filter(function(r){ return !r.extension; }).length + ' + ' + ext.length);
+
+        A('6 条 reaction 对象字段完整（类别/方程/条件/steps/facts/highlightMap/extension）',
+          lib.every(function(r){
+            return r.category && r.equation && r.equation.arrow && r.equation.conditions &&
+              r.steps && r.steps.length >= 3 && r.facts && r.highlightMap && typeof r.extension === 'boolean';
+          }), lib.length + ' 条');
+
+        A('每条反应 steps ≥3 且每步 highlight 非空',
+          lib.every(function(r){ return r.steps.every(function(s){ return s.highlight && s.highlight.length > 0; }); }), '');
+
+        /* 缩聚方程系数：lhs 全为 n，rhs 含 (2n-1) H₂O */
+        A('缩聚方程式系数与教材一致（含 n 与 (2n-1) H₂O）',
+          cond.every(function(r){
+            var lhsN = r.equation.lhs.every(function(t){ return t.coef === 'n'; });
+            var h2o = r.equation.rhs.filter(function(t){ return t.formula === 'H₂O'; })[0];
+            return lhsN && h2o && h2o.coef === '(2n-1)';
+          }), '');
+
+        /* 加载 R8 模块，做 DOM 断言 */
+        CV.App.loadModule('r8-poly');
+        var r8 = CV.App.renderer;
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.r8-cat-row'));
+        var rowsOk = rows.length === lib.length && rows.every(function(row, i){
+          var rx = lib[parseInt(row.dataset.ri, 10)];
+          return rx && row.dataset.mech === rx.mechanism && row.dataset.by === rx.byproduct &&
+            row.dataset.ext === (rx.extension ? '1' : '0');
+        });
+        A('分类表行数与反应库一致，mechanism/byproduct/extension 与配置一致', rowsOk, rows.length + ' 行');
+
+        var extCards = Array.prototype.filter.call(document.querySelectorAll('.r8-card'), function(b){ return b.dataset.ext === '1'; });
+        A('界面：拓展条目带“拓展”标记', extCards.length === 2 && extCards.every(function(b){ return b.textContent.indexOf('拓展') >= 0; }),
+          '拓展卡片 ' + extCards.length + ' 张');
+
+        r8.setStep(1);
+        var st1 = r8._steps[1];
+        var active = Array.prototype.map.call(document.querySelectorAll('.r8-group.active'), function(b){ return b.dataset.token; });
+        A('动画到某步时方程式条对应基团同步高亮（DOM 状态断言）',
+          st1.highlight.every(function(t){ return active.indexOf(t) >= 0; }),
+          '步骤 2 高亮 ' + active.join('、'));
+
+        r8.setStep(0);
+        var btn = document.querySelector('.r8-group[data-token="C=C"]');
+        if(btn) btn.click();
+        var mapped = (r8._sceneMeta && r8._sceneMeta.mapped || []).filter(function(m){ return m.token === 'C=C'; })[0];
+        A('点击方程式基团可定位到场景对应原子（反向联动）',
+          !!btn && r8.state.token === 'C=C' && !!mapped && mapped.atoms.length > 0,
+          mapped ? mapped.atoms.length + ' 个原子' : '未定位');
+
+        r8.setStep(2);
+        var note = document.querySelector('.r8-scene-note');
+        A('链延伸示意含 3 个重复单元并保留“……”（n 未写成具体数）',
+          r8._sceneMeta.units === 3 && r8._sceneMeta.ellipsis === true &&
+          note && note.textContent.indexOf('……') >= 0 && note.textContent.indexOf('×3') >= 0,
+          note ? note.textContent : '');
+
+        var wr = CV.r8JudgeComplete('n', '2n-1');
+        var hasActual = wr && wr.actual && wr.expected && wr.actual['系数'] != null && wr.expected['系数'] != null;
+        A('练习判分复用五-B 码表，结论带 actual/expected',
+          !!wr && !wr.ok && !!CV.codeInfo(wr.code) && hasActual,
+          wr ? (wr.code + ' / ' + wr.actual['系数'] + '→' + wr.expected['系数']) : '');
+
+        var overlayBtns = Array.prototype.map.call(document.querySelectorAll('#r8Layer button'), function(b){ return b.textContent.trim(); });
+        A('R8 复用唯一 TimelineController，无新增播放控件',
+          !!CV.Timeline && CV.Timeline.id === 'timeline' && !CV.Timeline.__dup &&
+          !overlayBtns.some(function(t){ return /播放|暂停|重播/.test(t); }),
+          '时间轴 ' + CV.Timeline.id + ' / 播放类按钮 ' + overlayBtns.filter(function(t){ return /播放|暂停|重播/.test(t); }).length);
+
+        /* 配置 +1 演示：新增一条反应无需改渲染代码 */
+        var before = CV.polyReactions.length;
+        var clone = JSON.parse(JSON.stringify(CV.polyReactions[0]));
+        clone.id = 'r8-demo-extra'; clone.code = 'R-DEMO'; clone.title = '演示：仅新增一个配置对象';
+        CV.polyReactions.push(clone);
+        CV.App.loadModule('r8-poly');
+        var cardsAfter = document.querySelectorAll('.r8-card').length;
+        CV.polyReactions.pop();
+        CV.App.loadModule('r8-poly');
+        A('新增一条反应只需新增一个配置对象（配置 +1，卡片 +1，渲染代码不改）',
+          before === 6 && cardsAfter === before + 1, before + ' → ' + cardsAfter);
+      }catch(e){
+        A('R8 方程式可视化自检执行', false, (e.stack || e.message || '').split('\n').slice(0, 2).join(' '));
+      }
+    })();
+
     /* ---------- 逐节检查 ---------- */
     var implemented = 0, passed = 0, failed = 0;
     CV.catalog.books.forEach(function(b){

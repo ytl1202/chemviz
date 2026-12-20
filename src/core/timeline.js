@@ -137,12 +137,16 @@
     var back = document.createElement('button');
     back.type = 'button'; back.className = 'tl-btn'; back.textContent = '◀';
     back.title = '上一关键帧';
-    back.addEventListener('click', function(){ T.step(-1); });
+    back.addEventListener('click', function(){
+      if(CV.App && CV.App.timelineStep) CV.App.timelineStep(-1); else T.step(-1);
+    });
 
     var fwd = document.createElement('button');
     fwd.type = 'button'; fwd.className = 'tl-btn'; fwd.textContent = '▶';
     fwd.title = '下一关键帧';
-    fwd.addEventListener('click', function(){ T.step(1); });
+    fwd.addEventListener('click', function(){
+      if(CV.App && CV.App.timelineStep) CV.App.timelineStep(1); else T.step(1);
+    });
 
     var track = document.createElement('div');
     track.className = 'tl-track';

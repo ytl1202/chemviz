@@ -376,6 +376,7 @@
 
       var ctor = CV.renderers[cfg.renderer];
       if(!ctor){ U.toast('渲染器 ' + cfg.renderer + ' 未注册'); return; }
+      CV.labTimelineId = null;
       this.renderer = new ctor(this.host());
       this.renderer.mount(cfg);
 
@@ -384,8 +385,18 @@
 
       UI.quiz(cfg.quiz, this.paneQuiz);
       if(CV.SymbolUI) CV.SymbolUI.mount(this.paneQuiz, cfg);
-      CV.labTimelineId = null;
       if(CV.LabUI) CV.LabUI.mount(this.paneQuiz, cfg);
+      if(cfg.related && cfg.related.length){
+        var selfApp = this;
+        var relCard = UI.card('相关视图');
+        cfg.related.forEach(function(r){
+          var b = UI.el('button', 'btn ghost', r.label);
+          b.type = 'button';
+          b.addEventListener('click', function(){ selfApp.loadModule(r.id); });
+          relCard.appendChild(b);
+        });
+        this.paneCtrl.appendChild(relCard);
+      }
       this.buildThumbs();
       this.syncChartSize();
       this.showGoal(cfg.goal);
@@ -805,7 +816,7 @@
     if(!CV.Timeline || !CV.Timeline.cur) return;
     var dt = CV.Timeline.step(dir);
     if(dt && this.renderer && this.renderer.frame){
-      try{ this.renderer.frame(dt); }catch(e){}
+      try{ this.renderer.frame(dt / 1000); }catch(e){}
     }
     if(this.renderer && this.renderer.draw){ try{ this.renderer.draw(); }catch(e){} }
   };

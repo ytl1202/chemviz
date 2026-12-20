@@ -753,3 +753,74 @@ body.printing #handout{display:block!important}
 .lab-var{display:flex;align-items:center;gap:8px;margin:4px 0}
 .lab-var input{flex:1}
 .lab-verdict{margin-top:6px;font-size:12px;color:#7ff0df}
+
+/* ================= 轮次六 · R8 方程式可视化 ================= */
+.r8-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.r8-top{display:flex;flex-direction:column;gap:6px;padding:8px 10px 0;max-height:58%;overflow:auto;pointer-events:none}
+.r8-cat,.r8-eqbar{background:rgba(9,15,20,.92);border:1px solid #22323e;border-radius:10px;padding:8px 10px;pointer-events:auto}
+.r8-cat-h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cfe6f2;margin-bottom:6px}
+.r8-collapse{margin-left:auto;background:none;border:1px solid #2f4a5c;color:#8aa0b2;border-radius:6px;font-size:11px;padding:2px 8px;cursor:pointer}
+.r8-top.collapsed .r8-cat-rows,.r8-top.collapsed .r8-tips{display:none}
+.r8-cat-rows{display:flex;flex-direction:column;gap:4px}
+.r8-cat-row{display:grid;grid-template-columns:86px 1.3fr 1.2fr 78px 40px 96px;gap:6px;align-items:center;text-align:left;background:rgba(24,38,50,.6);border:1px solid #24333f;border-radius:8px;color:#cfe6f2;font-size:11px;padding:5px 8px;cursor:pointer}
+.r8-cat-row:hover{border-color:#3fd0c0}
+.r8-cat-row.on{border-color:#3fd0c0;background:rgba(63,208,192,.12)}
+.r8-cat-row .c-cat{color:#7ff0df;font-weight:600}
+.r8-cat-row .c-ext{color:#8aa0b2;font-size:10px}
+.r8-tips{margin:6px 0 0;padding-left:18px;font-size:11px;color:#9fb6cd;line-height:1.55}
+.r8-tips li{margin-bottom:2px}
+.r8-eq-head{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px}
+.r8-cat-tag{color:#7ff0df;font-weight:600}
+.r8-cat-tag.ext{color:#8aa0b2}
+.r8-ext{font-size:10px;color:#8aa0b2;border:1px solid #2f4a5c;border-radius:6px;padding:0 5px}
+.r8-title{color:#cfe6f2;margin-left:auto;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r8-equation{font-family:"Cascadia Mono","Consolas","Microsoft YaHei",monospace;font-size:14px;line-height:1.7;color:#e7f2f9;word-break:break-word}
+.r8-eq-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.r8-side{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.r8-coef{color:#7ff0df;font-weight:700}
+.r8-formula{color:#e7f2f9}
+.r8-plus{color:#8aa0b2;margin:0 2px}
+.r8-arrowbox{display:inline-flex;flex-direction:column;align-items:center;margin:0 4px}
+.r8-cond{font-size:10.5px;color:#ffd166;white-space:nowrap}
+.r8-arrow{font-size:16px;color:#cfe6f2}
+.r8-groups{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.r8-group{background:rgba(24,38,50,.8);border:1px solid #2f4a5c;color:#9fb6cd;border-radius:14px;font-size:11px;padding:2px 8px;cursor:pointer;font-family:"Cascadia Mono","Consolas","Microsoft YaHei",monospace}
+.r8-group:hover{border-color:#3fd0c0;color:#cfe6f2}
+.r8-group.active{border-color:#ffd166;color:#ffd166;background:rgba(255,209,102,.12)}
+.r8-group.picked{box-shadow:0 0 0 1px #ffd166 inset}
+.r8-scene-note{font-size:11.5px;color:#8aa0b2;margin-top:5px;line-height:1.5}
+.r8-step-text{font-size:12.5px;color:#e7f2f9;margin-top:4px;line-height:1.5}
+.r8-step-no{color:#3fd0c0;font-weight:700}
+.r8-ellipsis{font-size:22px;color:#ffd166;letter-spacing:4px}
+.r8-natural{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:11px;color:#8aa0b2}
+.r8-nat-btn{background:rgba(24,38,50,.8);border:1px solid #2f4a5c;color:#9fb6cd;border-radius:8px;font-size:10.5px;padding:3px 7px;cursor:pointer}
+.r8-nat-btn:hover{border-color:#3fd0c0;color:#cfe6f2}
+.r8-list{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow:auto;margin-top:6px}
+.r8-search{width:100%;background:#0d161d;color:#e7f2f9;border:1px solid #2f4a5c;border-radius:8px;padding:6px 8px;font-size:12px}
+.r8-card{display:flex;align-items:center;flex-wrap:wrap;gap:6px;text-align:left;background:rgba(24,38,50,.7);border:1px solid #24333f;border-radius:8px;color:#cfe6f2;font-size:11.5px;padding:6px 8px;cursor:pointer}
+.r8-card:hover{border-color:#3fd0c0}
+.r8-card.on{border-color:#3fd0c0;background:rgba(63,208,192,.12)}
+.r8-card .rc-code{color:#7ff0df;font-weight:600}
+.r8-card .rc-title{flex:1 1 140px}
+.r8-card .rc-cat{color:#8aa0b2;font-size:10.5px}
+.r8-card .rc-ext{font-size:10px;color:#8aa0b2;border:1px solid #2f4a5c;border-radius:6px;padding:0 4px}
+.r8-steps{display:flex;flex-direction:column;gap:5px}
+.r8-step-item{display:flex;gap:6px;text-align:left;background:rgba(24,38,50,.7);border:1px solid #24333f;border-radius:8px;color:#cfe6f2;font-size:11.5px;padding:6px 8px;cursor:pointer;line-height:1.5}
+.r8-step-item.on{border-color:#3fd0c0;background:rgba(63,208,192,.12)}
+.r8-step-item .si-no{color:#3fd0c0}
+.r8-q{border-top:1px solid #24333f;padding-top:8px;margin-top:8px}
+.r8-q-h{font-size:12px;color:#7ff0df;font-weight:600}
+.r8-q-text{font-size:12px;color:#cfe6f2;margin:4px 0;line-height:1.5}
+.r8-q-opts{display:flex;flex-wrap:wrap;gap:5px}
+.r8-opt{background:rgba(24,38,50,.8);border:1px solid #2f4a5c;color:#cfe6f2;border-radius:8px;font-size:11.5px;padding:4px 9px;cursor:pointer}
+.r8-opt:hover{border-color:#3fd0c0}
+.r8-input{width:100%;background:#0d161d;color:#e7f2f9;border:1px solid #2f4a5c;border-radius:8px;padding:6px 8px;font-size:12.5px;margin:4px 0}
+.r8-q-fb{font-size:11.5px;color:#ffd166;margin-top:4px;line-height:1.5;min-height:0}
+@media (max-width:900px){
+  .r8-top{max-height:72%;padding:6px 8px 0}
+  .r8-cat-row{grid-template-columns:1fr 1fr;font-size:10.5px}
+  .r8-cat-row .c-rep{grid-column:1 / -1}
+  .r8-eqbar .r8-title{display:none}
+  .r8-equation{font-size:12.5px}
+  .r8-cat-rows .c-mono,.r8-cat-rows .c-mech{display:none}
+}

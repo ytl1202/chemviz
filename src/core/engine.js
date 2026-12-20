@@ -218,7 +218,11 @@
       }
 
       /* 动画统一走 TimelineController：暂停时 dt=0，变速时按倍率缩放（A5'/A6'） */
-      var gated = (CV.Timeline && CV.Timeline.cur) ? CV.Timeline.scale(dt) : dt;
+      /* dt 在这里是秒；Timeline.scale 以毫秒计（duration*1000），换算后再还原为秒交给渲染器 */
+      var gated = dt;
+      if(CV.Timeline && CV.Timeline.cur){
+        gated = CV.Timeline.scale(dt * 1000) / 1000;
+      }
       for(var i=0;i<this._loopFns.length;i++){
         try{ this._loopFns[i](gated, now); }catch(err){ this._loopFns.splice(i--, 1); }
       }

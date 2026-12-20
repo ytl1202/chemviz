@@ -130,6 +130,7 @@
     { id:'R3', name:'轨道渲染器',   modules:['m1'],       accepts:['n/l/m 量子数','能级表','电子排布'] },
     { id:'R4', name:'能量渲染器',   modules:['m5'],       accepts:['反应方程','ΔH','活化能','速率常数','初始浓度'] },
     { id:'R5', name:'电化学渲染器', modules:['m6'],       accepts:['电极','电解质','半反应式','盐桥'] },
-    { id:'R6', name:'数据层渲染器', modules:[],           accepts:['曲线系列','坐标轴','标注'] }
+    { id:'R6', name:'数据层渲染器', modules:[],           accepts:['曲线系列','坐标轴','标注'] },
+    { id:'R8', name:'方程式渲染器', modules:['r8-poly'],  accepts:['reaction 配置','方程式条','微观场景','基团高亮'] }
   ];
 })();

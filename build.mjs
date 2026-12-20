@@ -60,6 +60,7 @@ const files = [
   'src/configs/p2-book3.js',
   'src/configs/p2-book145.js',
   'src/configs/p2-final.js',
+  'src/configs/poly-reactions.js',
   'src/configs/index.js',
   'src/renderers/R1.js',
   'src/renderers/R2.js',
@@ -68,6 +69,7 @@ const files = [
   'src/renderers/R5.js',
   'src/renderers/R6.js',
   'src/renderers/R6-tyndall.js',
+  'src/renderers/R8.js',
   'src/core/app.js',
   'src/core/selftest.js',
   'src/core/main.js'

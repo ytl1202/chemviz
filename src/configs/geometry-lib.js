@@ -697,6 +697,218 @@
     G['polymer-network'] = { kind:'molecule', formula:'网状', name:'网状高分子（体型）', atoms:a3, bonds:b3 };
   })();
 
+
+  /* ============================================================
+     轮次六 · 长链反应库所需单体/链节片段（几何库唯一来源）
+     ============================================================ */
+  (function(){
+    function A(el, x, y, z){ return { el:el, pos:[x, y, z || 0] }; }
+
+    /* 丙烯 CH₂=CH-CH₃ */
+    (function(){
+      var a = [A('C',-1.3,0), A('C',0.05,0), A('C',1.4,0),
+               A('H',-1.9,0.95), A('H',-1.9,-0.95), A('H',0.05,1.0)];
+      methylH([1.4,0,0],[0.05,0,0]).forEach(function(h){ a.push(h); });
+      var b = [{a:0,b:1,order:2,piNormal:[0,0,1]},{a:1,b:2},
+               {a:0,b:3},{a:0,b:4},{a:1,b:5},{a:2,b:6},{a:2,b:7},{a:2,b:8}];
+      G['propene'] = { kind:'molecule', formula:'C₃H₆', name:'丙烯', atoms:a, bonds:b };
+    })();
+
+    /* 己二酸 HOOC-(CH₂)₄-COOH */
+    G['adipic-acid'] = { kind:'molecule', formula:'C₆H₁₀O₄', name:'己二酸',
+      atoms:[A('C',-3.2,0.35), A('O',-3.2,1.55), A('O',-4.3,-0.25), A('H',-5.05,0.25),
+             A('C',-1.9,0), A('C',-0.6,-0.3), A('C',0.7,0.25), A('C',2.0,-0.15),
+             A('C',3.3,0.3), A('O',3.3,1.5), A('O',4.4,-0.25), A('H',5.15,0.25)],
+      bonds:[{a:0,b:1,order:2},{a:0,b:2},{a:2,b:3},{a:0,b:4},{a:4,b:5},{a:5,b:6},
+             {a:6,b:7},{a:7,b:8},{a:8,b:9,order:2},{a:8,b:10},{a:10,b:11}] };
+
+    /* 己二胺 H₂N-(CH₂)₆-NH₂ */
+    G['hexamethylenediamine'] = { kind:'molecule', formula:'C₆H₁₆N₂', name:'己二胺',
+      atoms:[A('N',-3.6,0), A('H',-4.15,0.85), A('H',-4.2,-0.8),
+             A('C',-2.35,0), A('C',-1.15,0.25), A('C',0.05,-0.2),
+             A('C',1.25,0.15), A('C',2.45,-0.15), A('C',3.65,0.2),
+             A('N',4.8,0), A('H',5.35,0.85), A('H',5.4,-0.8)],
+      bonds:[{a:0,b:1},{a:0,b:2},{a:0,b:3},{a:3,b:4},{a:4,b:5},{a:5,b:6},
+             {a:6,b:7},{a:7,b:8},{a:8,b:9},{a:9,b:10},{a:9,b:11}] };
+
+    /* 对苯二甲酸 HOOC-C₆H₄-COOH */
+    (function(){
+      var a = [], b = [];
+      var ring = [[1.25,0],[0.625,1.0825],[-0.625,1.0825],[-1.25,0],[-0.625,-1.0825],[0.625,-1.0825]];
+      ring.forEach(function(p){ a.push(A('C', p[0], p[1])); });
+      for(var i=0;i<6;i++) b.push({a:i,b:(i+1)%6,aromatic:true,order:(i%2===0?2:1)});
+      a.push(A('C',2.65,0)); a.push(A('O',2.65,1.15)); a.push(A('O',3.75,0)); a.push(A('H',4.45,0.55));
+      a.push(A('C',-2.65,0)); a.push(A('O',-2.65,1.15)); a.push(A('O',-3.75,0)); a.push(A('H',-4.45,0.55));
+      b.push({a:0,b:6},{a:6,b:7,order:2},{a:6,b:8},{a:8,b:9});
+      b.push({a:3,b:10},{a:10,b:11,order:2},{a:10,b:12},{a:12,b:13});
+      G['terephthalic-acid'] = { kind:'molecule', formula:'C₈H₆O₄', name:'对苯二甲酸', atoms:a, bonds:b };
+    })();
+
+    /* 乙二醇 HO-CH₂-CH₂-OH */
+    G['ethylene-glycol'] = { kind:'molecule', formula:'C₂H₆O₂', name:'乙二醇',
+      atoms:[A('O',-2.3,0), A('H',-2.75,0.75), A('C',-1.1,0), A('C',0.25,0.2),
+             A('O',1.45,-0.2), A('H',1.9,0.55)],
+      bonds:[{a:0,b:1},{a:0,b:2},{a:2,b:3},{a:3,b:4},{a:4,b:5}] };
+
+    /* 己内酰胺（七元环） */
+    (function(){
+      var a = [], b = [];
+      for(var i=0;i<7;i++){
+        var ang = -Math.PI/2 + i * 2*Math.PI/7;
+        a.push(A(i===0 ? 'N' : 'C', 1.55*Math.cos(ang), 1.55*Math.sin(ang)));
+      }
+      for(var k=0;k<7;k++) b.push({a:k,b:(k+1)%7});
+      var c6 = a[6].pos;
+      a.push(A('O', c6[0] + c6[0]*0.62, c6[1] + c6[1]*0.62));
+      var n0 = a[0].pos;
+      a.push(A('H', n0[0], n0[1] - 0.85));
+      b.push({a:6,b:7,order:2},{a:0,b:8});
+      G['caprolactam'] = { kind:'molecule', formula:'C₆H₁₁NO', name:'己内酰胺（环状）', atoms:a, bonds:b };
+    })();
+
+    /* 己二异氰酸酯 O=C=N-(CH₂)₆-N=C=O */
+    G['hexamethylene-diisocyanate'] = { kind:'molecule', formula:'C₈H₁₂N₂O₂', name:'己二异氰酸酯',
+      atoms:[A('O',-4.5,0.9), A('C',-3.85,0), A('N',-2.85,0), A('C',-1.7,0.15),
+             A('C',-0.5,-0.2), A('C',0.7,0.15), A('C',1.9,-0.2), A('C',3.1,0.1),
+             A('C',4.3,0), A('N',5.45,0), A('C',6.45,0), A('O',7.1,0.9)],
+      bonds:[{a:0,b:1,order:2},{a:1,b:2,order:2},{a:2,b:3},{a:3,b:4},{a:4,b:5},
+             {a:5,b:6},{a:6,b:7},{a:7,b:8},{a:8,b:9},{a:9,b:10,order:2},{a:10,b:11,order:2}] };
+
+    /* 1,4-丁二醇 HO-(CH₂)₄-OH */
+    G['butanediol'] = { kind:'molecule', formula:'C₄H₁₀O₂', name:'1,4-丁二醇',
+      atoms:[A('O',-2.5,0), A('H',-2.95,0.7), A('C',-1.25,0), A('C',0.1,0.2),
+             A('C',1.4,-0.15), A('C',2.6,0.1), A('O',3.8,-0.1), A('H',4.25,0.6)],
+      bonds:[{a:0,b:1},{a:0,b:2},{a:2,b:3},{a:3,b:4},{a:4,b:5},{a:5,b:6},{a:6,b:7}] };
+
+    /* ---------- 链节片段（产物） ---------- */
+
+    /* 乙丙橡胶链节 [-CH₂-CH₂-CH₂-CH(CH₃)-] */
+    G['epdm-chain'] = { kind:'molecule', formula:'[-CH₂-CH₂-CH₂-CH(CH₃)-]ₙ', name:'乙丙橡胶链节（示意）',
+      atoms:[A('C',0,0.2), A('C',0.75,-0.1), A('C',1.5,0.2), A('C',2.25,-0.1), A('C',2.9,0.65)],
+      bonds:[{a:0,b:1},{a:1,b:2},{a:2,b:3},{a:3,b:4}] };
+
+    /* 尼龙-6,6 链节 [-CO-(CH₂)₄-CO-NH-(CH₂)₆-NH-] */
+    G['nylon66-chain'] = { kind:'molecule', formula:'[-CO-(CH₂)₄-CO-NH-(CH₂)₆-NH-]ₙ', name:'尼龙-6,6 链节',
+      atoms:[A('C',0,0.2), A('O',0,1.1), A('C',0.65,-0.05), A('C',1.3,0.2), A('C',1.95,-0.1),
+             A('C',2.6,0.2), A('C',3.25,-0.05), A('O',3.25,0.85), A('N',3.9,0.15),
+             A('C',4.55,-0.05), A('C',5.2,0.2), A('C',5.85,-0.1), A('C',6.5,0.2),
+             A('C',7.15,-0.05), A('C',7.8,0.2), A('N',8.45,-0.1)],
+      bonds:[{a:0,b:1,order:2},{a:0,b:2},{a:2,b:3},{a:3,b:4},{a:4,b:5},{a:5,b:6},
+             {a:6,b:7,order:2},{a:6,b:8},{a:8,b:9},{a:9,b:10},{a:10,b:11},{a:11,b:12},
+             {a:12,b:13},{a:13,b:14},{a:14,b:15}] };
+
+    /* PET 链节 [-CO-C₆H₄-CO-O-CH₂-CH₂-O-] */
+    G['pet-chain'] = { kind:'molecule', formula:'[-CO-C₆H₄-CO-O-CH₂-CH₂-O-]ₙ', name:'PET 链节',
+      atoms:[A('C',-0.45,0.2), A('O',-0.45,1.2), A('C',0.8,0), A('C',1.3,0.866),
+             A('C',2.3,0.866), A('C',2.8,0), A('C',2.3,-0.866), A('C',1.3,-0.866),
+             A('C',3.7,0.2), A('O',3.7,1.2), A('O',4.9,0.1), A('C',5.9,0.3),
+             A('C',7.0,0), A('O',8.0,0.25)],
+      bonds:[{a:0,b:1,order:2},{a:0,b:2},
+             {a:2,b:3,aromatic:true,order:2},{a:3,b:4,aromatic:true},{a:4,b:5,aromatic:true,order:2},
+             {a:5,b:6,aromatic:true},{a:6,b:7,aromatic:true,order:2},{a:7,b:2,aromatic:true},
+             {a:5,b:8},{a:8,b:9,order:2},{a:8,b:10},
+             {a:10,b:11},{a:11,b:12},{a:12,b:13}] };
+
+    /* 尼龙-6 链节 [-NH-(CH₂)₅-CO-] */
+    G['nylon6-chain'] = { kind:'molecule', formula:'[-NH-(CH₂)₅-CO-]ₙ', name:'尼龙-6 链节',
+      atoms:[A('N',0,0.1), A('C',0.65,0.2), A('C',1.3,-0.05), A('C',1.95,0.2),
+             A('C',2.6,-0.05), A('C',3.25,0.2), A('C',3.9,-0.05), A('O',3.9,0.95), A('H',0,0.95)],
+      bonds:[{a:0,b:8},{a:0,b:1},{a:1,b:2},{a:2,b:3},{a:3,b:4},{a:4,b:5},{a:5,b:6},{a:6,b:7,order:2}] };
+
+    /* 聚氨酯链节 [-CO-NH-(CH₂)₆-NH-CO-O-(CH₂)₄-O-] */
+    G['polyurethane-chain'] = { kind:'molecule', formula:'[-CO-NH-(CH₂)₆-NH-CO-O-(CH₂)₄-O-]ₙ', name:'聚氨酯链节',
+      atoms:[A('C',0,0.2), A('O',0,1.15), A('N',0.7,0.1),
+             A('C',1.35,0.2), A('C',2.0,-0.05), A('C',2.65,0.2), A('C',3.3,-0.05),
+             A('C',3.95,0.2), A('C',4.6,-0.05), A('N',5.3,0.05),
+             A('C',6.0,0.2), A('O',6.0,1.15), A('O',7.2,0.05),
+             A('C',7.8,0.2), A('C',8.45,-0.05), A('C',9.1,0.2), A('C',9.75,-0.05), A('O',10.7,0.1)],
+      bonds:[{a:0,b:1,order:2},{a:0,b:2},{a:2,b:3},{a:3,b:4},{a:4,b:5},{a:5,b:6},
+             {a:6,b:7},{a:7,b:8},{a:8,b:9},{a:9,b:10},{a:10,b:11,order:2},{a:10,b:12},
+             {a:12,b:13},{a:13,b:14},{a:14,b:15},{a:15,b:16},{a:16,b:17}] };
+  })();
+
+    /* 自动补氢：保证单体/链节片段的价键完整（链节端点的开放键用 openEnds 标记） */
+    (function(){
+      function bsum(b){ return b.aromatic ? 1.5 : (b.order || 1); }
+      function autoH(id, open){
+        var g = G[id]; if(!g || !g.atoms) return;
+        var n0 = g.atoms.length;
+        var sum = [], nbr = [];
+        for(var i=0;i<n0;i++){ sum[i]=0; nbr[i]=[]; }
+        g.bonds = g.bonds || [];
+        g.bonds.forEach(function(b){
+          var o = bsum(b);
+          sum[b.a] += o; sum[b.b] += o;
+          nbr[b.a].push(b.b); nbr[b.b].push(b.a);
+        });
+        var openMap = {}; (open || []).forEach(function(i){ openMap[i] = 1; });
+        var additions = [];
+        for(var i=0;i<n0;i++){
+          var a = g.atoms[i];
+          var val = a.el === 'C' ? 4 : a.el === 'N' ? 3 : a.el === 'O' ? 2 : 0;
+          if(!val) continue;
+          var miss = Math.round(val - sum[i] - (openMap[i] || 0));
+          if(miss <= 0) continue;
+          var dx=0, dy=0, dz=0;
+          nbr[i].forEach(function(j){
+            var p = g.atoms[j].pos;
+            var vx = p[0] - a.pos[0], vy = p[1] - a.pos[1], vz = p[2] - a.pos[2];
+            var l = Math.hypot(vx, vy, vz) || 1;
+            dx += vx / l; dy += vy / l; dz += vz / l;
+          });
+          var dl = Math.hypot(dx, dy, dz);
+          if(dl < 0.15){ dx = 0; dy = 1; dz = 0; } else { dx = -dx / dl; dy = -dy / dl; dz = -dz / dl; }
+          var refX = 0, refY = 1, refZ = 0;
+          if(Math.abs(dy) > 0.85){ refX = 1; refY = 0; refZ = 0; }
+          var p1x = dy * refZ - dz * refY, p1y = dz * refX - dx * refZ, p1z = dx * refY - dy * refX;
+          var p1l = Math.hypot(p1x, p1y, p1z) || 1;
+          p1x /= p1l; p1y /= p1l; p1z /= p1l;
+          var p2x = dy * p1z - dz * p1y, p2y = dz * p1x - dx * p1z, p2z = dx * p1y - dy * p1x;
+          var dirs = [];
+          if(miss === 1) dirs.push([dx, dy, dz]);
+          else if(miss === 2){
+            dirs.push([dx*0.58 + p1x*0.81, dy*0.58 + p1y*0.81, dz*0.58 + p1z*0.81]);
+            dirs.push([dx*0.58 - p1x*0.81, dy*0.58 - p1y*0.81, dz*0.58 - p1z*0.81]);
+          } else {
+            dirs.push([dx*0.34 + p1x*0.94, dy*0.34 + p1y*0.94, dz*0.34 + p1z*0.94]);
+            dirs.push([dx*0.34 - p1x*0.47 + p2x*0.81, dy*0.34 - p1y*0.47 + p2y*0.81, dz*0.34 - p1z*0.47 + p2z*0.81]);
+            dirs.push([dx*0.34 - p1x*0.47 - p2x*0.81, dy*0.34 - p1y*0.47 - p2y*0.81, dz*0.34 - p1z*0.47 - p2z*0.81]);
+          }
+          dirs.forEach(function(d){
+            var l = Math.hypot(d[0], d[1], d[2]) || 1;
+            additions.push({ from:i, pos:[a.pos[0] + d[0]/l*1.09, a.pos[1] + d[1]/l*1.09, a.pos[2] + d[2]/l*1.09] });
+          });
+        }
+        additions.forEach(function(ad){
+          var hi = g.atoms.length;
+          g.atoms.push({ el:'H', pos:ad.pos });
+          g.bonds.push({ a:ad.from, b:hi });
+        });
+      }
+      autoH('propene', []);
+      autoH('adipic-acid', []);
+      autoH('hexamethylenediamine', []);
+      autoH('terephthalic-acid', []);
+      autoH('ethylene-glycol', []);
+      autoH('caprolactam', []);
+      autoH('hexamethylene-diisocyanate', []);
+      autoH('butanediol', []);
+      autoH('epdm-chain', [0, 3]);
+      autoH('nylon66-chain', [0, 15]);
+      autoH('pet-chain', [0, 13]);
+      autoH('nylon6-chain', [0, 6]);
+      autoH('polyurethane-chain', [0, 17]);
+      autoH('polyethylene', [0, 3]);
+      G['polyethylene'].openEnds = [0, 3];
+      G['epdm-chain'].openEnds = [0, 3];
+      G['nylon66-chain'].openEnds = [0, 15];
+      G['pet-chain'].openEnds = [0, 13];
+      G['nylon6-chain'].openEnds = [0, 6];
+      G['polyurethane-chain'].openEnds = [0, 17];
+    })();
+
+
+
   /* 供其它配置引用的小工具 */
   G._util = { norm:norm, mul:mul, add:add, cross:cross, methylH:methylH, tetra:tetra,
     CUBE:CUBE, FACES:FACES, EDGES:EDGES, SQ2:SQ2, SQ3:SQ3 };
